@@ -324,7 +324,7 @@
     color:#fff;font-size:8px;box-shadow:0 0 16px rgba(255,45,120,.55)}
   input[type=range]{accent-color:#2fd8ff;height:28px;margin:2px 0;touch-action:pan-y}
 
-  /* ---- Gamer v2.2.0 ---- */
+  /* ---- Gamer v2.3.0 ---- */
   .rings{display:flex; gap:10px; justify-content:space-between; margin-top:12px}
   .ring{width:88px;height:88px;border-radius:50%; background:conic-gradient(var(--c) var(--v), rgba(120,170,255,.14) 0); display:flex; align-items:center; justify-content:center; position:relative; flex:none}
   .ring:before{content:""; position:absolute; inset:7px; background:#0c1528; border-radius:50%}
@@ -351,6 +351,60 @@
   .lista .num{width:24px; height:24px; border-radius:50%; background:rgba(0,229,255,.12); color:var(--cyan); display:flex; align-items:center; justify-content:center; font-size:12px; font-weight:800; flex:none; margin-top:1px}
   .lista .tt{font-weight:700; font-size:13.5px}
   .lista .dd{font-size:12px; color:var(--dim); margin-top:2px; line-height:1.4}
+  /* ---- Gamer v2.3.0 · command center ---- */
+  .gwrap{--red:#ff3b4e; --red2:#ff8a97}
+  .gwrap .card{background:linear-gradient(180deg,#10111c,#0a0b12); border:1px solid #232738; border-radius:18px}
+  .gwrap .card h3{color:#fff; border-left:3px solid var(--red); padding-left:9px; line-height:1.3}
+  .gwrap .fine{color:#8b93a8}
+  .gwrap .chip{background:#12141f; border-color:#252a3c; color:#cfd6ea}
+  .gwrap .chip.on{background:linear-gradient(180deg,#2c0e17,#160a10); border-color:var(--red); color:#fff}
+  .gwrap .empty{color:#8b93a8}
+  .ghero{background:radial-gradient(120% 130% at 8% 0%, #350d17 0%, #0d0e16 55%, #07080d 100%) !important; border:1px solid #451321 !important}
+  .ghero:before{background:radial-gradient(circle,rgba(255,59,78,.22),transparent 65%) !important}
+  .ghero .tag{color:#ff96a3; border-color:#5a1a2a; background:rgba(255,59,78,.08)}
+  .ghero .htitle span{background:linear-gradient(90deg,#ff3b4e,#ff8a5c,#ffd23f); -webkit-background-clip:text; background-clip:text; color:transparent}
+  .ghero .fine{color:#9aa3b8}
+  .ghero .ring:before{background:#0c0d15}
+  .gwrap .gseg{background:#0c0d15; border-color:#232738}
+  .gwrap .gseg button.on{background:linear-gradient(135deg, rgba(255,59,78,.25), rgba(255,138,60,.12)); color:#fff; box-shadow:inset 0 0 0 1px rgba(255,59,78,.55)}
+  .ggrid{display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:8px; margin:10px 0 4px}
+  .gtile{background:#12141f; border:1px solid #252a3c; border-radius:16px; padding:10px 5px 8px; display:flex; flex-direction:column; align-items:center; gap:6px; cursor:pointer; color:#cfd6ea; font:inherit; font-weight:700; font-size:11px; text-align:center; line-height:1.2}
+  .gtile img,.gtile .gph{width:54px; height:54px; border-radius:15px; display:block; box-shadow:0 6px 14px rgba(0,0,0,.45); object-fit:cover}
+  .gtile .gph{background:linear-gradient(135deg,#3a1622,#1a1c2b); display:flex; align-items:center; justify-content:center; font-weight:900; font-size:17px; color:#ff8a97}
+  .gtile small{font-weight:600; color:#7c86a0; font-size:9.5px}
+  .gtile.on{border-color:var(--red); background:linear-gradient(180deg,#2c0e17,#150910); box-shadow:0 0 0 2px rgba(255,59,78,.22)}
+  .gtile.on small{color:#ff96a3}
+  .gsel{display:flex; gap:12px; align-items:center; margin:12px 0 8px; padding:10px; border-radius:16px; background:#0b0c14; border:1px solid #1f2334}
+  .gring{width:92px; height:92px; border-radius:50%; flex:none; background:conic-gradient(#ff3b4e var(--v,100%), rgba(255,255,255,.07) 0); display:flex; align-items:center; justify-content:center; position:relative}
+  .gring:before{content:""; position:absolute; inset:5px; border-radius:50%; background:#0a0b12}
+  .gring img,.gring .gph{width:64px; height:64px; border-radius:50%; position:relative; z-index:1; object-fit:cover}
+  .gring .gph{display:flex; align-items:center; justify-content:center; background:#1c2033; font-weight:900; color:#ff8a97; font-size:19px}
+  .gringInfo{flex:1; min-width:0}
+  .gringInfo b{display:block; font-size:15px; color:#fff; overflow:hidden; text-overflow:ellipsis; white-space:nowrap}
+  .gringInfo small{color:#ff96a3; font-weight:800; font-size:10.5px}
+  .gsteps{margin-top:5px; font-size:10.5px; color:#9aa3b8; line-height:1.55}
+  .gsteps i{font-style:normal; color:#39ff88}
+  .btn.red{background:linear-gradient(135deg,#ff3b4e,#c1162f); color:#fff; border:0; box-shadow:0 8px 22px rgba(255,59,78,.28)}
+  .btn[disabled]{opacity:.45}
+  .glaunch{position:fixed; inset:0; z-index:9999; background:radial-gradient(90% 70% at 50% 35%, #1b0a12 0%, #05060a 70%); display:flex; flex-direction:column; align-items:center; justify-content:center; gap:12px; padding:24px; text-align:center; color:#fff}
+  .glaunch .lgRing{width:138px; height:138px; border-radius:50%; background:conic-gradient(#ff3b4e var(--p,8%), rgba(255,59,78,.14) 0); display:flex; align-items:center; justify-content:center; position:relative}
+  .glaunch .lgRing:before{content:""; position:absolute; inset:7px; border-radius:50%; background:#07080e}
+  .glaunch .lgRing img,.glaunch .lgRing .gph{width:96px; height:96px; border-radius:50%; position:relative; z-index:1; object-fit:cover}
+  .glaunch .lgRing .gph{display:flex; align-items:center; justify-content:center; background:#1c2033; font-weight:900; font-size:28px; color:#ff8a97}
+  .glaunch .lgName{font-size:20px; font-weight:900}
+  .glaunch .lgPct{font-size:12px; font-weight:800; color:#ff8a97; letter-spacing:.5px}
+  .glaunch .lgChecks{font-size:12.5px; color:#aab3c8; line-height:1.75; min-height:66px}
+  .glaunch .lgChecks b{color:#39ff88}
+  .glaunch .lgSkip{margin-top:6px; background:#151826; color:#cfd6ea; border:1px solid #2b3248; border-radius:12px; padding:8px 16px; font:inherit; font-weight:700; font-size:12px; cursor:pointer}
+  .ico img{width:100%; height:100%; object-fit:cover; display:block; border-radius:12px}
+  .ggrid.two{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .gtile .gem{width:54px; height:54px; border-radius:15px; display:flex; align-items:center; justify-content:center; font-size:25px; background:linear-gradient(135deg,#3a1622,#1a1c2b); box-shadow:0 6px 14px rgba(0,0,0,.45)}
+  .tuneBox{margin-top:10px; padding:11px; border-radius:15px; background:#0b0c14; border:1px solid #1f2334}
+  .tuneBox h4{margin:0 0 6px; font-size:11px; color:#ff96a3; letter-spacing:.4px; font-weight:800}
+  .tuneBox input[type=range]{width:100%; accent-color:#ff3b4e; height:26px}
+  .btn.sm{width:auto; flex:1; padding:9px 8px; font-size:11.5px; margin-top:0}
+  .tuneBox .row{margin-top:6px}
+  .ico .gph{width:100%; height:100%; display:flex; align-items:center; justify-content:center; font-weight:900}
   @media(max-width:360px){.miraWrap{flex-direction:column}.miraPrev{width:100%; height:auto}}
 </style>
 </head>
@@ -417,7 +471,7 @@
                      autoPanel:false, hud:false, hudEstilo:0, hudColor:0x2FD8FF, hudTam:100, hudOpac:90, refrescoHz:0},
               gcfg:{foco:true, panel:true, juego:"", seccion:"centro"},
               refl:{jugando:false, ronda:0, tiempos:[], visible:false, inicio:0, x:50, y:50, espera:null},
-              bgAuto:{activo:false, intervaloSeg:30, notifOk:true, sinRestriccionBateria:true, carga:true} };
+              lanzar:null, tune:null, ping:null, vol:null, bgAuto:{activo:false, intervaloSeg:30, notifOk:true, sinRestriccionBateria:true, carga:true} };
   const $ = (s, r) => (r||document).querySelector(s);
   const view = $("#view");
 
@@ -440,6 +494,59 @@
   function initials(n){
     n = (n||"?").trim(); const parts = n.split(/\s+/);
     return ((parts[0]||"?")[0] + (parts[1]?parts[1][0]:"")).toUpperCase();
+  }
+
+  let _audioCtx = null;
+  function tono(lado){
+    try{
+      const AC = window.AudioContext || window.webkitAudioContext;
+      if(!AC){ toast("Este WebView no soporta audio"); return; }
+      _audioCtx = _audioCtx || new AC();
+      if(_audioCtx.state === "suspended") _audioCtx.resume();
+      const o = _audioCtx.createOscillator(), g = _audioCtx.createGain();
+      o.type = "sine";
+      o.frequency.value = (lado === "izq" || lado === "der") ? 660 : 440;
+      const pan = _audioCtx.createStereoPanner ? _audioCtx.createStereoPanner() : null;
+      if(pan) pan.pan.value = lado === "izq" ? -1 : (lado === "der" ? 1 : 0);
+      const t0 = _audioCtx.currentTime;
+      g.gain.setValueAtTime(0.0001, t0);
+      g.gain.exponentialRampToValueAtTime(0.22, t0 + 0.05);
+      g.gain.exponentialRampToValueAtTime(0.0001, t0 + 0.9);
+      o.connect(g);
+      if(pan){ g.connect(pan); pan.connect(_audioCtx.destination); } else { g.connect(_audioCtx.destination); }
+      o.start(t0); o.stop(t0 + 0.95);
+    }catch(e){ toast("No se pudo reproducir el tono: " + e); }
+  }
+
+  function sonidoBox(){
+    const vol = (S.vol == null ? 60 : S.vol);
+    return `<div class="tuneBox">
+      <h4>🔊 SOUND TUNING · prueba tus bocinas o audífonos</h4>
+      <div class="fine" style="margin-bottom:4px">Volumen multimedia: <b id="volLbl">${vol}%</b></div>
+      <input type="range" min="0" max="100" value="${vol}" oninput="MacraAcciones.volumen(this.value)" aria-label="Volumen multimedia">
+      <div class="row" style="display:flex;gap:6px;margin-top:6px">
+        <button class="btn ghost sm" onclick="MacraAcciones.tono('izq')">◀ Izquierda</button>
+        <button class="btn ghost sm" onclick="MacraAcciones.tono('centro')">● Centro</button>
+        <button class="btn ghost sm" onclick="MacraAcciones.tono('der')">Derecha ▶</button>
+      </div>
+      <button class="btn ghost sm" style="margin-top:6px;flex:none;width:100%" onclick="MacraAcciones.abrirSonido()">Abrir ajustes de sonido del cel</button>
+    </div>`;
+  }
+  function redBox(){
+    const p = S.ping;
+    let cuerpo;
+    if(!p) cuerpo = `<div class="fine">Toca «Medir ping» para cronometrar tu conexión (3 pruebas TCP reales).</div>`;
+    else if(p.cargando) cuerpo = `<div class="fine">Midiendo…</div>`;
+    else if(p.ok){
+      let v = "Excelente para jugar"; if(p.ms > 60) v = "Buena"; if(p.ms > 120) v = "Alta: te puede dar lag"; if(p.ms > 200) v = "Muy alta: revisa tu Wi-Fi/datos";
+      cuerpo = `<div style="display:flex;gap:14px;align-items:baseline"><b style="font-size:26px;color:#fff">${p.ms} ms</b><span class="fine">min ${p.minMs} · max ${p.maxMs} · jitter ${p.jitterMs} ms</span></div>
+        <div class="fine" style="margin-top:2px"><b style="color:${p.ms<=120?'#39ff88':'#ffc857'}">${esc(v)}</b> · ${p.muestras} pruebas a ${esc(p.host||"1.1.1.1")}</div>`;
+    } else cuerpo = `<div class="fine" style="color:#fde68a">No se pudo medir: ${esc(p.error||"sin conexión")}</div>`;
+    return `<div class="tuneBox">
+      <h4>📶 NETWORK CHECK · ping real</h4>
+      ${cuerpo}
+      <button class="btn red sm" style="margin-top:8px;flex:none;width:100%" onclick="MacraAcciones.medirRed()">${p&&p.cargando?"Midiendo…":"📶 Medir ping"}</button>
+    </div>`;
   }
 
   function cargarEstado(render){
@@ -516,6 +623,7 @@
       if(nat){
         const j = JSON.parse(nat.juegos());
         S.juegos = Array.isArray(j) ? j.sort((a,b)=> a.nombre.localeCompare(b.nombre)) : [];
+        if(S.juegos.length && (!S.gcfg.juego || !S.juegos.some(x=>x.paquete===S.gcfg.juego))) S.gcfg.juego = S.juegos[0].paquete;
       }
     }catch(e){ S.juegos = []; }
     S.juegosCarga = false;
@@ -704,8 +812,116 @@
       }
     },
     // ---------------- MACRA Gamer (v2.1.0) ----------------
-    gamerJuego(pkg){ S.gcfg.juego = pkg; pintar(); },
+    gamerJuego(pkg){
+      S.gcfg.juego = pkg;
+      const j = (S.juegos||[]).find(x=>x.paquete===pkg);
+      if(j && nat && nat.guardarJuego){ try{ nat.guardarJuego(j.paquete, j.nombre); }catch(e){} }
+      pintar();
+    },
+    optimizarJugar(){
+      if(!nat || S.ocupado) return;
+      const juegos = S.juegos || [];
+      const sel = juegos.find(j=>j.paquete===S.gcfg.juego) || juegos[0];
+      if(!sel){ toast("No hay juegos instalados para optimizar"); return; }
+      S.gcfg.juego = sel.paquete;
+      if(nat && nat.guardarJuego){ try{ nat.guardarJuego(sel.paquete, sel.nombre); }catch(e){} }
+      S.ocupado = true;
+      S.lanzar = { juego: sel, pct: 8, checks: [], listo: false };
+      pintar();
+      const paso = (pct, txt) => {
+        if(!S.lanzar) return;
+        S.lanzar.pct = pct;
+        if(txt) S.lanzar.checks.push(txt);
+        const ring = document.querySelector(".glaunch .lgRing");
+        if(ring) ring.style.setProperty("--p", pct + "%");
+        const pc = document.querySelector(".glaunch .lgPct");
+        if(pc) pc.textContent = pct >= 100 ? "LISTO · ABRIENDO…" : "OPTIMIZANDO " + pct + "%";
+        const ck = document.querySelector(".glaunch .lgChecks");
+        if(ck) ck.innerHTML = S.lanzar.checks.map(c=>"<b>✓</b> " + esc(c)).join("<br>");
+      };
+      setTimeout(()=>{
+        paso(26, "Hyper Boost en marcha…");
+        setTimeout(()=>{
+          try{
+            const r = JSON.parse(nat.boost());
+            if(r && !r.error) paso(54, "RAM liberada: " + (r.liberadoMb||0) + " MB · " + (r.appsCerradas||0) + " apps en 2º plano");
+            else paso(54, "Boost con aviso: " + (r && r.error ? r.error : "revisa permisos"));
+          }catch(e){ paso(54, "Boost no disponible"); }
+          const hz = Math.round(Number((S.estado && S.estado.refrescoHz) || (S.gamer && S.gamer.refrescoHz) || 0));
+          if(hz > 0) paso(62, "Pantalla a " + hz + " Hz detectada ✓");
+          if(S.gcfg.foco && nat.setFoco){
+            try{
+              const f = JSON.parse(nat.setFoco(true));
+              paso(74, (f.ok && f.activo) ? "Foco (No molestar) activado" : (f.necesitaPermiso ? "Foco: falta permiso de No molestar" : "Foco no disponible"));
+            }catch(e){ paso(74, "Foco no disponible"); }
+          } else { paso(74, "Foco desactivado (lo puedes activar arriba)"); }
+          try{
+            const g = S.gamer || {};
+            if(S.gcfg.panel && !g.panelActivo && g.overlayPermiso && nat.iniciarPanel){
+              const p = JSON.parse(nat.iniciarPanel());
+              paso(88, p.ok ? "Panel flotante encendido" : "Panel flotante: " + (p.error || "revisa el permiso"));
+            } else paso(88, !S.gcfg.panel ? "Panel flotante desactivado" : (g.panelActivo ? "Panel flotante ya está encendido" : "Panel flotante: falta «Aparecer sobre otras apps»"));
+          }catch(e){ paso(88, "Panel flotante no disponible"); }
+          paso(100, "Abriendo " + sel.nombre + "…");
+          S.ocupado = false;
+          if(S.lanzar) S.lanzar.listo = true;
+          try{ cargarEstado(false); cargarGamer(false); }catch(e){}
+          pintar();
+          setTimeout(()=>{
+            try{ nat.abrirJuego(sel.paquete); }catch(e){}
+            setTimeout(()=>{ S.lanzar = null; if(S.tab==="gamer") pintar(); }, 1300);
+          }, 900);
+        }, 700);
+      }, 450);
+    },
+    cerrarLanzar(){ S.lanzar = null; S.ocupado = false; pintar(); },
+    optimizarAhora(){
+      if(!nat || S.ocupado) return;
+      S.ocupado = true;
+      toast("⚡ Optimizando…");
+      setTimeout(()=>{
+        try{
+          const r = JSON.parse(nat.boost());
+          S.boost = r;
+          S.ocupado = false;
+          try{ cargarEstado(false); }catch(e){}
+          pintar();
+          toast(r.error ? ("No se pudo: " + r.error) : ("⚡ Listo: " + (r.liberadoMb||0) + " MB libres · " + (r.appsCerradas||0) + " apps en 2º plano"));
+        }catch(e){ S.ocupado = false; pintar(); toast("Error: " + e); }
+      }, 150);
+    },
     gamerOpt(k){ if(k==="foco") S.gcfg.foco = !S.gcfg.foco; else if(k==="panel") S.gcfg.panel = !S.gcfg.panel; pintar(); },
+    tune(k){
+      S.tune = (S.tune === k) ? null : k;
+      if(S.tune === "red" && !S.ping) S.ping = null;
+      if(S.tune === "sonido" && nat && nat.volumenMultimedia){
+        try{ const v = Number(nat.volumenMultimedia(-1)); if(v >= 0) S.vol = v; }catch(e){}
+      }
+      pintar();
+    },
+    volumen(v){
+      S.vol = Math.max(0, Math.min(100, Number(v) || 0));
+      if(nat && nat.volumenMultimedia){
+        try{ const r = Number(nat.volumenMultimedia(S.vol)); if(r >= 0) S.vol = r; }catch(e){}
+      }
+      const lbl = document.querySelector("#volLbl");
+      if(lbl) lbl.textContent = S.vol + "%";
+    },
+    tono(lado){ tono(lado); },
+    abrirSonido(){
+      if(nat && nat.abrirAjustesSonido){ try{ nat.abrirAjustesSonido(); }catch(e){} }
+      else toast("Ajustes de sonido no disponible");
+    },
+    medirRed(){
+      if(S.ping && S.ping.cargando) return;
+      if(!nat || !nat.pingRed){ toast("Prueba de red no disponible"); return; }
+      S.tune = "red"; S.ping = {cargando:true};
+      pintar();
+      setTimeout(()=>{
+        try{ S.ping = JSON.parse(nat.pingRed()); }catch(e){ S.ping = {ok:false, error:String(e)}; }
+        if(S.tab === "gamer") pintar();
+      }, 60);
+    },
     gamerAhorro(activar){
       if(!nat || !nat.setAhorroBateria) return;
       if(!activar && !confirm("¿Quitar el ahorro de batería?\n\nAndroid baja el rendimiento del cel con el ahorro encendido. MACRA lo apagará solo cuando tú lo decidas; puedes volver a activarlo cuando quieras.")) return;
@@ -844,7 +1060,7 @@
         }else{
           const r = JSON.parse(nat.iniciarPanel());
           if(r.necesitaPermiso){ toast("Concede «Aparecer sobre otras apps» y vuelve: el panel se abrirá solo."); return; }
-          toast(r.ok ? "⚡ Panel lateral activado. Busca la pestaña ⚡ pegada al borde derecho de tu pantalla." : ("No se pudo abrir el panel: " + (r.error||"revisa el permiso")));
+          toast(r.ok ? "⚡ Panel lateral activado. Busca la pestaña ⚡ pegada al borde izquierdo de tu pantalla." : ("No se pudo abrir el panel: " + (r.error||"revisa el permiso")));
           cargarGamer(false); cargarPro(true);
         }
       }catch(e){ toast("Error con el panel: " + e); }
@@ -952,7 +1168,7 @@
     </div>`;
   }
 
-  // ---------------------------------------------------------------- GAMER (v2.2.0)
+  // ---------------------------------------------------------------- GAMER (v2.2.1)
   const HUD_NOMBRES = ["Aro+marcas","Punto","Cruz","Semi-cruz","Chevron","Aro+punto"];
   const HUD_COLORES = ["2fd8ff","ff3b6b","39ff88","ffffff","ffd23f","c77dff"];
   const REFL_BEST_KEY = "macra_refl_best";
@@ -1003,6 +1219,25 @@
     }
   }
 
+  function iconoJuego(j){
+    const ic = j && typeof j.icono === "string" && j.icono.indexOf("data:image/") === 0 ? j.icono : "";
+    if(ic) return `<img src="${ic}" alt="${esc(j.nombre||"")}">`;
+    return `<span class="gph">${esc(initials(j ? j.nombre : ""))}</span>`;
+  }
+  function capaCargarJuego(){
+    const l = S.lanzar; if(!l) return "";
+    const j = l.juego || {};
+    const pct = Math.max(4, Math.min(100, Number(l.pct) || 8));
+    const checks = (l.checks || []).map(c=>`<b>✓</b> ${esc(c)}`).join("<br>");
+    return `<div class="glaunch" role="dialog" aria-label="Optimizando ${esc(j.nombre||"")}">
+      <div class="lgRing" style="--p:${pct}%">${iconoJuego(j)}</div>
+      <div class="lgName">${esc(j.nombre||"")}</div>
+      <div class="lgPct">${pct>=100 ? "LISTO · ABRIENDO…" : "OPTIMIZANDO " + pct + "%"}</div>
+      <div class="lgChecks">${checks || "Preparando Hyper Boost…"}</div>
+      ${l.listo ? "" : `<button class="lgSkip" onclick="MacraAcciones.cerrarLanzar()">Cancelar</button>`}
+    </div>`;
+  }
+
   function vistaGamer(){
     const g = S.gamer || {}, gc = S.gcfg || {};
     const e = S.estado || {}, p = S.pro || { info:{}, cfg:{} };
@@ -1018,7 +1253,7 @@
 
     const hero = `
     <div class="hero ghero">
-      <div class="tag">🎮 MACRA GAMER · CONSOLA PRE-JUEGO · v2.2.0</div>
+      <div class="tag">🎮 MACRA GAMER · COMMAND CENTER · v2.4.0</div>
       <div class="htitle">Tu cel en <span>modo gamer</span>, sin cuentas ni suscripción</div>
       <div class="rings">
         <div class="ring" style="--v:${bat}%; --c:#36e08a"><div class="rc"><b>${e.bateriaPct>=0?e.bateriaPct+"%":"—"}</b><small>Batería${temp>0?" · "+temp+"°C":""}</small></div></div>
@@ -1029,30 +1264,43 @@
     </div>
     <div class="gseg">${seg("centro","🎮","Centro")}${seg("mira","🎯","Mira")}${seg("reto","⚡","Warm-up")}</div>`;
 
-    if(seccion === "mira") return hero + gamerVistaMira(g);
-    if(seccion === "reto") return hero + gamerVistaWarmup(g);
-    return hero + gamerVistaCentro(g, gc, e, disp, macraMb);
+    if(seccion === "mira") return `<div class="gwrap">${hero}${gamerVistaMira(g)}</div>`;
+    if(seccion === "reto") return `<div class="gwrap">${hero}${gamerVistaWarmup(g)}</div>`;
+    return `<div class="gwrap">${hero}${gamerVistaCentro(g, gc, e, disp, macraMb)}</div>`;
   }
 
   function gamerVistaCentro(g, gc, e, disp, macraMb){
     const ahorro = !!g.ahorroBateria, panelOn = !!g.panelActivo;
     const juegos = S.juegos || [];
-    const sel = juegos.find(j=>j.paquete===gc.juego) || null;
+    const sel = juegos.find(j=>j.paquete===gc.juego) || juegos[0] || null;
     const nombreSel = sel ? sel.nombre : "tu juego";
-    const nombreJs = esc(nombreSel).replace(/'/g, "\\'");
-    const chipsJuegos = juegos.length
-      ? `<div class="chips">${juegos.map(j=>`<button class="chip ${gc.juego===j.paquete?"on":""}" onclick="MacraAcciones.gamerJuego('${esc(j.paquete)}')">${esc(j.nombre)}</button>`).join("")}</div>`
+    const gridJuegos = juegos.length
+      ? `<div class="ggrid">${juegos.map(j=>`<button class="gtile ${sel && sel.paquete===j.paquete?"on":""}" onclick="MacraAcciones.gamerJuego('${esc(j.paquete)}')">${iconoJuego(j)}<span>${esc(j.nombre)}</span><small>${fmtMB(mb(j.bytes))}</small></button>`).join("")}</div>`
       : `<div class="empty">${S.juegosCarga ? "Buscando juegos instalados…" : "No encontré juegos con categoría «Juego». Instálalos desde Play Store o usa Booster → Boost + Jugar."}</div>`;
+    const selHtml = sel
+      ? `<div class="gsel">
+          <div class="gring" style="--v:${sel.optimizado ? 100 : 76}%">${iconoJuego(sel)}</div>
+          <div class="gringInfo">
+            <b>${esc(sel.nombre)}</b>
+            <small>${fmtMB(mb(sel.bytes))} · ${gc.foco ? "Foco ✓" : "Foco ○"} · ${gc.panel ? "Panel ✓" : "Panel ○"}</small>
+            <div class="gsteps"><i>✓</i> Liberar RAM y cerrar apps de fondo<br><i>✓</i> Animaciones en 0 y caché MACRA limpia<br><i>✓</i> Abrir el juego con el panel flotante listo</div>
+          </div>
+        </div>`
+      : `<div class="empty" style="text-align:center">Elige un juego de la lista para optimizarlo</div>`;
     return `
     <div class="card">
-      <h3>🚀 Cockpit · lanza tu juego con todo listo</h3>
-      ${chipsJuegos}
+      <h3>🚀 Optimizar y jugar · elige tu juego</h3>
+      ${gridJuegos}
+      ${selHtml}
       <div class="chips" style="padding-bottom:2px">
         <button class="chip ${gc.foco?"on":""}" onclick="MacraAcciones.gamerOpt('foco')">${gc.foco?"✓":"○"} Foco (No molestar)</button>
-        <button class="chip ${gc.panel?"on":""}" onclick="MacraAcciones.gamerOpt('panel')">${gc.panel?"✓":"○"} Panel lateral derecho</button>
+        <button class="chip ${gc.panel?"on":""}" onclick="MacraAcciones.gamerOpt('panel')">${gc.panel?"✓":"○"} Panel flotante</button>
       </div>
-      <button class="btn boost" onclick="MacraAcciones.cockpit('${esc(sel?sel.paquete:"")}', '${nombreJs}')" ${(!sel||S.ocupado)?"disabled style='opacity:.45'":""}>🎮 COCKPIT: BOOST + ABRIR JUEGO</button>
-      <div class="fine" style="margin-top:8px">Elegiste <b>${esc(nombreSel)}</b>. Un toque: <b>Hyper Boost</b> (cierra apps de fondo sin tocar tu juego, limpia la caché de MACRA y deja animaciones en 0), activa <b>No molestar</b> si lo marcaste y abre tu juego. Si el panel lateral no está encendido y lo marcaste, lo enciende (necesita «Aparecer sobre otras apps»). Como el Cockpit de Hypra, pero sin registro, sin anuncios y sin Hypra Pro.</div>
+      <div class="row">
+        <button class="btn red" style="flex:1.4" onclick="MacraAcciones.optimizarJugar()" ${(!sel||S.ocupado)?"disabled":""}>⚡ OPTIMIZAR Y JUGAR</button>
+        <button class="btn ghost" style="flex:1" onclick="MacraAcciones.optimizarAhora()" ${S.ocupado?"disabled":""}>🚀 Solo optimizar</button>
+      </div>
+      <div class="fine" style="margin-top:8px">Elegiste <b>${esc(nombreSel)}</b>. Un toque: <b>Hyper Boost</b> (cierra apps de fondo sin tocar tu juego, limpia la caché de MACRA y deja animaciones en 0), activa <b>No molestar</b> si lo marcaste y abre tu juego. Si marcaste el panel flotante y no está encendido, lo enciende (necesita «Aparecer sobre otras apps»). Como el Cockpit de Hypra, pero gratis, sin registro y sin Hypra Pro.</div>
     </div>
 
     <div class="card">
@@ -1075,17 +1323,17 @@
     </div>
 
     <div class="card">
-      <h3>⚡ Panel lateral estilo OPPO Reno 6 Lite · borde derecho</h3>
+      <h3>⚡ Panel lateral estilo OPPO Reno 6 Lite · borde izquierdo</h3>
       <div class="vig ${panelOn?"on":""}">
         <div class="vig-top">
           <div class="vig-dot"></div>
           <div class="info">
             <div class="name">${panelOn ? "⚡ Panel lateral activo" : "🌙 Panel lateral apagado"}</div>
-            <div class="meta">${panelOn ? "Pestaña ⚡ pegada SIEMPRE al borde derecho: tócala para abrir/cerrar" : "Pestaña ⚡ fija a la derecha con RAM, batería, ahorro, BOOST, miras y entrenamiento"}</div>
+            <div class="meta">${panelOn ? "Pestaña ⚡ pegada SIEMPRE al borde izquierdo: tócala para abrir los paneles" : "Pestaña ⚡ fija a la izquierda: ábrela y verás HYPER MODE (stats) y COMMANDS (atajos)"}</div>
           </div>
           <button class="vig-btn ${panelOn?"off":""}" onclick="MacraAcciones.panelToggle()">${panelOn?"Apagar":"Activar"}</button>
         </div>
-        <div class="vig-extra">El panel entra desde la <b>derecha</b> (como el Game Assistant del OPPO Reno 6 Lite) y la pestaña solo se desliza en vertical por ese borde. Muestra RAM, RAM Plus, Hz, batería, temperatura y si el ahorro de batería está activo.${overlayOk(g)?"":" <span style=\"color:#fde68a\">Falta conceder «Aparecer sobre otras apps».</span>"}</div>
+        <div class="vig-extra">La pestaña ⚡ queda <b>siempre pegada al borde izquierdo</b> (se desliza solo en vertical; moverla ya no cierra los paneles). Al abrirla: <b>HYPER MODE</b> (juego elegido, medidor de temperatura, minigráfica, bloques SESIÓN / BATERÍA / REFRESCO, RAM, RAM Plus, ahorro y chip LIVE/REC) y <b>COMMANDS</b> (contador de activas + Boost, Mira, Foco, Ahorro con confirmación en 2 toques, <b>Grabar</b>, <b>Filtro</b>, <b>Pantalla</b>, <b>Estado</b>, Entrenar, Sensi y sliders de tamaño/opacidad de mira e intensidad de filtro; botón rojo «Cerrar sesión»). En horizontal se abren los dos paneles; en vertical van juntos en un panel desplazable y <b>no se cierran al girar</b>.${overlayOk(g)?"":" <span style=\"color:#fde68a\">Falta conceder «Aparecer sobre otras apps».</span>"}</div>
       </div>
       <button class="btn ${g.autoPanel?"green":"ghost"}" onclick="MacraAcciones.panelAuto(${g.autoPanel?"false":"true"})">${g.autoPanel?"✅ Auto-inicio al abrir juegos: ACTIVADO":"Auto-inicio al abrir juegos: desactivado (tocar para activar)"}</button>
     </div>
@@ -1100,19 +1348,38 @@
     </div>
 
     <div class="card">
+      <h3>🧰 Tune your setup · Practica y ajusta</h3>
+      <div class="ggrid two">
+        <button class="gtile tset" onclick="MacraAcciones.gamerSeccion('mira')"><span class="gem">🎯</span><span>Crosshair</span><small>Mira flotante · 6 formas</small></button>
+        <button class="gtile tset ${S.tune==='sonido'?'on':''}" onclick="MacraAcciones.tune('sonido')"><span class="gem">🔊</span><span>Sound tuning</span><small>Prueba L/R y volumen</small></button>
+        <button class="gtile tset ${S.tune==='red'?'on':''}" onclick="MacraAcciones.tune('red')"><span class="gem">📶</span><span>Network check</span><small>Ping real en ms</small></button>
+        <button class="gtile tset" onclick="MacraAcciones.gamerSeccion('reto')"><span class="gem">🏋️</span><span>Practice</span><small>Warm-up y reflejos</small></button>
+      </div>
+      ${S.tune==='sonido' ? sonidoBox() : ''}
+      ${S.tune==='red' ? redBox() : ''}
+      <div class="fine" style="margin-top:8px">Sound tuning: tonos de prueba izquierda/centro/derecha (WebAudio) y volumen multimedia real del cel. Network check: 3 conexiones TCP cronometradas a 1.1.1.1:443 (si falla, 8.8.8.8:53). Nada de esto cambia ajustes del juego ni pide root.</div>
+    </div>
+
+    <div class="card">
       <h3>🆚 Hypra – For Gamers vs MACRA Gamer</h3>
       <table class="tabla">
-        <tr><th>Hypra – For Gamers</th><th>En MACRA v2.2.0</th></tr>
-        <tr><td>Cuenta + suscripción <b>Hypra Pro</b></td><td class="peso">Gratis, sin cuenta ni anuncios</td></tr>
-        <tr><td>Hyper Mode: panel flotante con stats</td><td>Panel lateral fijo al borde <b>derecho</b>: RAM, RAM Plus, Hz, batería, temperatura y ahorro</td></tr>
-        <tr><td>Cockpit: lanzar el juego</td><td><b>Cockpit</b>: Boost + Foco + panel + abrir juego</td></tr>
+        <tr><th>Hypra – For Gamers</th><th>En MACRA v2.4.0</th></tr>
+        <tr><td>Cuenta + suscripción <b>Hypra Pro</b></td><td class="peso">Gratis, sin cuenta, sin anuncios y sin pagos</td></tr>
+        <tr><td>Hyper Mode: panel flotante de stats</td><td><b>HYPER MODE</b> a la izquierda: juego elegido, LIVE/REC, medidor de temperatura, minigráfica, bloques SESIÓN / BATERÍA / REFRESCO, RAM, RAM Plus y ahorro</td></tr>
+        <tr><td>Commands in-game (botones + sliders)</td><td><b>COMMANDS</b> a la derecha (en horizontal): contador de activas + Boost, Mira, Foco, Ahorro (toca 2 veces para confirmar), <b>Grabar</b>, <b>Filtro</b>, <b>Pantalla</b>, <b>Estado</b>, Entrenar, Sensi y sliders de tamaño/opacidad de mira e intensidad de filtro; «Cerrar sesión» rojo</td></tr>
+        <tr><td>Seleccionar juego y optimizar</td><td><b>Selector con el icono real</b> de cada juego instalado + pantalla de optimización con anillo de progreso y checks (incluye los Hz detectados) antes de abrir el juego</td></tr>
         <tr><td>Focus / bloquear notificaciones</td><td><b>No molestar</b> real (API de Android); al quitarlo deja tu filtro como estaba</td></tr>
         <tr><td>Crosshair Studio (miras)</td><td>Mira flotante: <b>6 formas, 6 colores, tamaño y opacidad</b> (no recibe toques)</td></tr>
         <tr><td>Warm-ups y entrenamiento</td><td><b>Warm-up MACRA</b> con juego de reflejos y rutinas de mano; entreno EN VIVO y sensi 0–200%</td></tr>
-        <tr><td>EQ de audio, señales de sonido, filtros de color, Replay Vault, ping/latencia</td><td>No se puede sin root o apps de sistema: MACRA no pide accesibilidad ni root y no lo finge</td></tr>
+        <tr><td>Display / Pantalla</td><td>Muestra los <b>Hz reales</b> y abre los ajustes de pantalla del cel (no fuerza 120 Hz: eso depende del panel y del juego)</td></tr>
+        <tr><td>Record / Grabar</td><td><b>Grabador propio</b> con permiso de Android (MediaProjection): video H.264 en <code>Movies/MACRA</code>, se detiene desde el panel o la notificación. Sin audio</td></tr>
+        <tr><td>Filter / Filtro</td><td><b>Capa cálida regulable</b> (slider 0–45 %) para el cansancio visual; no recibe toques. No es un filtro GPU</td></tr>
+        <tr><td>Status / Estado</td><td>Abre MACRA en <b>Inicio</b> con RAM, almacenamiento, batería y temperatura en vivo</td></tr>
+        <tr><td>Practice + Tune your setup</td><td><b>Practice</b> (Warm-up y reflejos), <b>Crosshair</b> (Mira), <b>Sound tuning</b> (tonos L/R + volumen real), <b>Network check</b> (ping TCP real a 1.1.1.1)</td></tr>
+        <tr><td>EQ de audio del sistema, señales de sonido, filtros GPU, Replay Vault, grabación con audio interno, ping dentro del juego</td><td>No se puede sin root, accesibilidad o captura de audio del sistema: MACRA no pide accesibilidad ni root y no lo finge. Sí tiene prueba L/R, grabador de pantalla (video), filtro cálido y ping real</td></tr>
         <tr><td>Peso: XAPK 12.4 MB (base 12.2 MB)</td><td class="peso">≈ ${macraMb} MB</td></tr>
       </table>
-      <div class="fine">Interfaz y funciones propias de MACRA inspiradas en lo que ofrecen los asistentes de juego: no se copió código, arte ni marca de otra app. Lo que depende del sistema o del juego no se promete.</div>
+      <div class="fine">Interfaz y funciones propias de MACRA <b>inspiradas</b> en la idea de un panel de juego: no se copió código, arte, logo ni nombre de Hypra; los iconos de los juegos son los de las apps instaladas en tu cel. Lo que depende del sistema o del juego no se promete.</div>
     </div>`;
   }
   function overlayOk(g){ return !!(g && g.overlayPermiso); }
@@ -1279,7 +1546,7 @@
     else if(!S.juegos.length) juegosHtml = `<div class="empty">No encontré juegos con categoría “Juego” en este celular.<br>Puedes usar “⚡ HYPER BOOST” y abrir tu juego manualmente.</div>`;
     else juegosHtml = S.juegos.map(g=>`
       <div class="app">
-        <div class="ico game">${esc(initials(g.nombre))}</div>
+        <div class="ico game" style="padding:0;overflow:hidden">${iconoJuego(g)}</div>
         <div class="info">
           <div class="name">${esc(g.nombre)}</div>
           <div class="meta"><span class="sz">${fmtMB(mb(g.bytes))}</span></div>
@@ -1430,7 +1697,7 @@
 
     <div class="card"><h3>🧪 Los videos nuevos (Hypra, X-Boost, Shizuku, AxManager): qué sí tomó MACRA</h3>
       <div class="fine">Resumen de lo que muestran los videos que mandaste. MACRA copia lo que se puede hacer sin root ni permisos raros y te dice con claridad lo que no.</div>
-      <div class="tip"><b>Hypra – For Gamers:</b> muestra un “Hyper Mode” que prioriza rendimiento, pausa apps de fondo antes de lanzar el juego, un panel flotante <i>Command Center</i> con stats (Clarity/Endurance, Audio v2) y perfiles de sonido. <b>En MACRA v2.1.1 (pestaña 🎮 Gamer):</b> panel lateral <b>siempre a la derecha</b> (RAM, RAM Plus, Hz, batería, temperatura y ahorro), <b>⚡ Hyper Boost</b> (detecta tu juego en primer plano y no lo toca; pide cerrar solo apps de usuario en 2º plano; guarda/restaura animaciones), <b>🎮 Cockpit</b> (Boost + Foco + panel + abrir juego), <b>🎯 Foco</b> = No molestar real, <b>🎯 mira flotante</b> (aro, punto o cruz), <b>🔋 quitar el ahorro de batería</b> con confirmación (clave <code>low_power</code>) y el entrenamiento de sensibilidad 0–200% en la ventana flotante. <b>No hace:</b> EQ de audio del sistema, señales visuales de sonido, filtros de color de pantalla, grabación/replay, medir ping del juego, “sound boosting” ni inyectar toques/macros; Hypra pide cuenta y Hypra Pro, MACRA no.</div>
+      <div class="tip"><b>Hypra – For Gamers:</b> muestra un “Hyper Mode” que prioriza rendimiento, pausa apps de fondo antes de lanzar el juego, un panel flotante <i>Command Center</i> con stats (Clarity/Endurance, Audio v2) y perfiles de sonido. <b>En MACRA v2.4.0 (pestaña 🎮 Gamer):</b> paneles flotantes <b>HYPER MODE</b> (stats con medidor de temperatura a la izquierda) y <b>COMMANDS IN-GAME</b> (atajos a la derecha), <b>⚡ Hyper Boost</b> (detecta tu juego en primer plano y no lo toca; pide cerrar solo apps de usuario en 2º plano; guarda/restaura animaciones), <b>🎮 Cockpit</b> (Boost + Foco + panel + abrir juego), <b>🎯 Foco</b> = No molestar real, <b>🎯 mira flotante</b> (aro, punto o cruz), <b>🔋 quitar el ahorro de batería</b> con confirmación (clave <code>low_power</code>) y el entrenamiento de sensibilidad 0–200% en la ventana flotante. <b>No hace:</b> EQ de audio del sistema, señales visuales de sonido, filtros de color de pantalla, grabación/replay, medir ping del juego, “sound boosting” ni inyectar toques/macros; Hypra pide cuenta y Hypra Pro, MACRA no.</div>
       <div class="tip"><b>Game Space X-Boost (YouTube: “Nuevo Lanzador de Juegos”):</b> X-Boost con modo Performance, limpieza de RAM y bloqueo de notificaciones; ajustes de GPU (texturas “Speed First”), optimización táctil, aceleración de red y panel X-ARENA con FPS/CPU/temperatura y grabación. <b>En MACRA:</b> lo de RAM, notificaciones y panel flotante sí (sin FPS reales del juego: Android no los da a apps normales); <b>no hace:</b> filtrar texturas, “acelerar la red”, grabar pantalla ni bloquear llamadas entrantes. Los ajustes de GPU/red de esos videos dependen de root, Shizuku o del propio juego.</div>
       <div class="tip"><b>App con Shizuku (YouTube: “Optimiza cualquier juego”):</b> modos de optimización, motor OpenGL/Vulkan, API gráfica, Hz y DPI por app, cerrar apps, limpiar caché, programar optimizaciones y desinstalar apps de sistema. <b>En MACRA:</b> boost, caché propia, foco y desinstalar apps de usuario; <b>no hace:</b> cambiar el motor gráfico, el DPI, los Hz por app ni desinstalar apps del sistema: eso pide Shizuku/ADB/root. Si quieres Hz o DPI por app, usa esa app con Shizuku o los ajustes del celular. Para cierre forzado real y turbo de resolución/FPS, MACRA PC por USB (botón “Boost Android”).</div>
       <div class="tip"><b>AxManager: Void RAM, Tactil Pro y Game Scale (YouTube: “¿Tu Android se TRABA al JUGAR?”):</b> módulos sin root que liberan RAM, ajustan respuesta táctil/animaciones/refresco y reducen la resolución de juegos compatibles. <b>En MACRA:</b> RAM/animaciones/refresco (te lleva a Ajustes de pantalla para que subas los Hz) y el entrenamiento táctil para afinar sensi y botón; <b>no hace:</b> bajar la resolución interna del juego. Eso ya lo hace el turbo de MACRA PC con ADB o Game Booster en Samsung. Los resultados de esos videos dependen del celular; MACRA no promete FPS.</div>
@@ -1709,7 +1976,7 @@
           <div class="vig-dot"></div>
           <div class="info">
             <div class="name">${panelOn ? "⚡ Panel lateral activo" : "🌙 Panel lateral apagado"}</div>
-            <div class="meta">${panelOn ? "Pestaña ⚡ fija al borde derecho (estilo OPPO Reno 6 Lite): tócala para abrir/cerrar el panel" : "Pestaña lateral ⚡ a la derecha con RAM, batería, ahorro, BOOST, miras y acceso a Pro"}</div>
+            <div class="meta">${panelOn ? "Pestaña ⚡ fija al borde izquierdo (estilo OPPO Reno 6 Lite): tócala para abrir/cerrar el panel" : "Pestaña lateral ⚡ a la izquierda con RAM, batería, ahorro, BOOST, miras y acceso a Pro"}</div>
           </div>
           <button class="vig-btn ${panelOn ? "off" : ""}" onclick="MacraAcciones.panelToggle()">${panelOn ? "Apagar" : "Activar"}</button>
         </div>
@@ -2115,7 +2382,7 @@
     const d = $("#dev"); if(d) d.textContent = e ? (e.modelo||"") : "";
     if(T && T.activo) return; // durante el entrenamiento la arena se actualiza sola
     if(S.tab==="inicio") view.innerHTML = vistaInicio();
-    else if(S.tab==="gamer"){ view.innerHTML = vistaGamer(); try{ pintarPreviewMira(); }catch(e){} }
+    else if(S.tab==="gamer"){ view.innerHTML = vistaGamer() + capaCargarJuego(); try{ pintarPreviewMira(); }catch(e){} }
     else if(S.tab==="apps") view.innerHTML = vistaApps();
     else if(S.tab==="booster") view.innerHTML = vistaBooster();
     else if(S.tab==="pro") view.innerHTML = vistaPro();

@@ -12,7 +12,11 @@ import android.content.IntentFilter;
 import android.content.SharedPreferences;
 import android.content.pm.ApplicationInfo;
 import android.content.pm.PackageManager;
+import android.graphics.Bitmap;
+import android.graphics.Canvas;
 import android.graphics.Color;
+import android.graphics.drawable.Drawable;
+import android.media.projection.MediaProjectionManager;
 import android.net.Uri;
 import android.os.BatteryManager;
 import android.os.Build;
@@ -20,6 +24,7 @@ import android.os.Bundle;
 import android.os.Environment;
 import android.os.StatFs;
 import android.provider.Settings;
+import android.util.Base64;
 import android.util.DisplayMetrics;
 import android.view.Display;
 import android.view.Window;
@@ -27,11 +32,13 @@ import android.view.WindowManager;
 import android.webkit.JavascriptInterface;
 import android.webkit.WebSettings;
 import android.webkit.WebView;
+import android.widget.Toast;
 import android.webkit.WebViewClient;
 
 import org.json.JSONArray;
 import org.json.JSONObject;
 
+import java.io.ByteArrayOutputStream;
 import java.io.File;
 import java.util.List;
 import java.util.Map;
@@ -47,6 +54,10 @@ public class MainActivity extends Activity {
     private WebView web;
     private boolean pendientePanel = false;
     private boolean pendienteAbrirPro = false;
+    private String pendienteTab = null;
+    private boolean pendienteGrabar = false;
+    private static final int REQ_GRABAR = 4401;
+    private static final String PREFS_GAMER = "macra_gamer";
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -57,8 +68,14 @@ public class MainActivity extends Activity {
             w.setNavigationBarColor(Color.parseColor("#0b0d12"));
         } catch (Exception ignored) { }
 
-        if (getIntent() != null && "pro".equals(getIntent().getStringExtra("abrir_tab"))) {
-            pendienteAbrirPro = true;
+        Intent ini = getIntent();
+        if (ini != null) {
+            String tabIni = ini.getStringExtra("abrir_tab");
+            if (tabIni != null && tabIni.length() > 0) {
+                pendienteAbrirPro = true;
+                pendienteTab = tabIni;
+            }
+            if ("record".equals(ini.getStringExtra("macra_accion"))) pendienteGrabar = true;
         }
 
         web = new WebView(this);
@@ -75,7 +92,9 @@ public class MainActivity extends Activity {
                 super.onPageFinished(view, url);
                 if (pendienteAbrirPro) {
                     pendienteAbrirPro = false;
-                    irAPestana("pro");
+                    String tab = pendienteTab != null && pendienteTab.length() > 0 ? pendienteTab : "pro";
+                    pendienteTab = null;
+                    irAPestana(tab);
                 }
             }
         });
@@ -88,9 +107,62 @@ public class MainActivity extends Activity {
     protected void onNewIntent(Intent intent) {
         super.onNewIntent(intent);
         setIntent(intent);
-        if (intent != null && "pro".equals(intent.getStringExtra("abrir_tab"))) {
-            irAPestana("pro");
+        if (intent == null) return;
+        String tab = intent.getStringExtra("abrir_tab");
+        if (tab != null && tab.length() > 0) irAPestana(tab);
+        if ("record".equals(intent.getStringExtra("macra_accion"))) pedirGrabacion();
+    }
+
+    // ------------------------------------------------------------------ Grabar pantalla
+    private void pedirGrabacion() {
+        try {
+            MediaProjectionManager m = (MediaProjectionManager) getSystemService(Context.MEDIA_PROJECTION_SERVICE);
+            if (m == null) {
+                Toast.makeText(this, "Este celular no permite grabar pantalla desde MACRA", Toast.LENGTH_LONG).show();
+                return;
+            }
+            startActivityForResult(m.createScreenCaptureIntent(), REQ_GRABAR);
+        } catch (Throwable t) {
+            Toast.makeText(this, "No se pudo pedir permiso de grabación: " + t.getMessage(), Toast.LENGTH_LONG).show();
         }
+    }
+
+    @Override
+    protected void onActivityResult(int requestCode, int resultCode, Intent data) {
+        super.onActivityResult(requestCode, resultCode, data);
+        if (requestCode != REQ_GRABAR) return;
+        if (resultCode != RESULT_OK || data == null) {
+            Toast.makeText(this, "Grabación cancelada", Toast.LENGTH_SHORT).show();
+            volverAlJuego();
+            return;
+        }
+        try {
+            Intent svc = new Intent(this, GrabadorService.class);
+            svc.setAction(GrabadorService.ACCION_START);
+            svc.putExtra(GrabadorService.EXTRA_RESULT, resultCode);
+            svc.putExtra(GrabadorService.EXTRA_DATA, data);
+            if (Build.VERSION.SDK_INT >= 26) startForegroundService(svc); else startService(svc);
+            Toast.makeText(this, "⏺ Grabando pantalla (video, sin audio)…", Toast.LENGTH_SHORT).show();
+        } catch (Throwable t) {
+            Toast.makeText(this, "No se pudo iniciar la grabación: " + t.getMessage(), Toast.LENGTH_LONG).show();
+        }
+        volverAlJuego();
+    }
+
+    /** Regresa al juego que el usuario eligió en Gamer; si no hay, manda MACRA a segundo plano. */
+    private void volverAlJuego() {
+        try {
+            String pkg = getSharedPreferences(PREFS_GAMER, MODE_PRIVATE).getString("juego_pkg", "");
+            if (pkg != null && pkg.length() > 0) {
+                Intent li = getPackageManager().getLaunchIntentForPackage(pkg);
+                if (li != null) {
+                    li.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+                    startActivity(li);
+                    return;
+                }
+            }
+        } catch (Throwable ignored) { }
+        try { moveTaskToBack(true); } catch (Throwable ignored) { }
     }
 
     @Override
@@ -115,6 +187,18 @@ public class MainActivity extends Activity {
                     }
                 });
             }
+        }
+        // La app no se detiene: si el panel estaba activo (aunque Android lo haya cerrado o se haya
+        // actualizado la app), al entrar a MACRA se vuelve a levantar el servicio flotante.
+        try {
+            if (PanelService.estaActivo(this) && (Build.VERSION.SDK_INT < 23 || Settings.canDrawOverlays(this))) {
+                Intent i = new Intent(this, PanelService.class);
+                if (Build.VERSION.SDK_INT >= 26) startForegroundService(i); else startService(i);
+            }
+        } catch (Throwable ignored) { }
+        if (pendienteGrabar) {
+            pendienteGrabar = false;
+            pedirGrabacion();
         }
     }
 
@@ -264,6 +348,16 @@ public class MainActivity extends Activity {
                 o.put("android", Build.VERSION.RELEASE);
                 o.put("sdk", Build.VERSION.SDK_INT);
                 o.put("permisoUso", tienePermisoUso());
+                try {
+                    float rf;
+                    if (Build.VERSION.SDK_INT >= 30) {
+                        rf = getDisplay().getRefreshRate();
+                    } else {
+                        WindowManager wmRf = (WindowManager) getSystemService(Context.WINDOW_SERVICE);
+                        rf = wmRf.getDefaultDisplay().getRefreshRate();
+                    }
+                    o.put("refrescoHz", Math.round(rf * 10) / 10.0);
+                } catch (Throwable ignored) { }
 
                 ActivityManager am = (ActivityManager) getSystemService(Context.ACTIVITY_SERVICE);
                 ActivityManager.MemoryInfo mi = new ActivityManager.MemoryInfo();
@@ -371,6 +465,102 @@ public class MainActivity extends Activity {
         }
 
         /** Abre Ajustes > Pantalla para que el usuario suba la tasa de actualizacion (tip del TikTok). */
+        /** Guarda el juego elegido en Gamer para mostrarlo en el panel (HYPER MODE) y volver a el. */
+        @JavascriptInterface
+        public void guardarJuego(String pkg, String nombre) {
+            try {
+                getSharedPreferences(PREFS_GAMER, MODE_PRIVATE).edit()
+                        .putString("juego_pkg", pkg == null ? "" : pkg)
+                        .putString("juego_nombre", nombre == null ? "" : nombre).apply();
+            } catch (Throwable ignored) { }
+        }
+
+        /** Prueba real de red: 3 conexiones TCP cronometradas (1.1.1.1:443 y si falla 8.8.8.8:53). */
+        @JavascriptInterface
+        public String pingRed() {
+            JSONObject o = new JSONObject();
+            try {
+                String[] hosts = { "1.1.1.1", "8.8.8.8" };
+                int[] puertos = { 443, 53 };
+                long[] buenos = null;
+                String usado = "";
+                for (int h = 0; h < hosts.length && buenos == null; h++) {
+                    long[] r = new long[3];
+                    int ok = 0;
+                    for (int k = 0; k < 3; k++) {
+                        java.net.Socket s = new java.net.Socket();
+                        long t0 = System.nanoTime();
+                        try {
+                            s.connect(new java.net.InetSocketAddress(hosts[h], puertos[h]), 1800);
+                            r[k] = Math.max(1, Math.round((System.nanoTime() - t0) / 1000000.0));
+                            ok++;
+                        } catch (Throwable ignored) {
+                            r[k] = -1;
+                        } finally {
+                            try { s.close(); } catch (Throwable ignored) { }
+                        }
+                    }
+                    if (ok >= 2) {
+                        buenos = new long[ok];
+                        int j = 0;
+                        for (int k = 0; k < 3; k++) if (r[k] >= 0) buenos[j++] = r[k];
+                        java.util.Arrays.sort(buenos);
+                        usado = hosts[h] + ":" + puertos[h];
+                    }
+                }
+                if (buenos == null) {
+                    o.put("ok", false);
+                    o.put("error", "Sin conexión o la red bloqueó la prueba");
+                } else {
+                    long suma = 0, min = buenos[0], max = buenos[buenos.length - 1];
+                    for (long v : buenos) suma += v;
+                    o.put("ok", true);
+                    o.put("host", usado);
+                    o.put("minMs", min);
+                    o.put("maxMs", max);
+                    o.put("ms", Math.round((double) suma / buenos.length));
+                    o.put("jitterMs", max - min);
+                    o.put("muestras", buenos.length);
+                }
+            } catch (Throwable t) {
+                try { o.put("ok", false); o.put("error", String.valueOf(t.getMessage())); } catch (Throwable ignored) { }
+            }
+            return o.toString();
+        }
+
+        /** Volumen multimedia: con pct<0 solo lee; con 0..100 lo cambia. Devuelve el % real. */
+        @JavascriptInterface
+        public int volumenMultimedia(int pct) {
+            try {
+                android.media.AudioManager am = (android.media.AudioManager) getSystemService(Context.AUDIO_SERVICE);
+                if (am == null) return -1;
+                int max = am.getStreamMaxVolume(android.media.AudioManager.STREAM_MUSIC);
+                int min = Build.VERSION.SDK_INT >= 28 ? am.getStreamMinVolume(android.media.AudioManager.STREAM_MUSIC) : 0;
+                int idx = am.getStreamVolume(android.media.AudioManager.STREAM_MUSIC);
+                if (pct >= 0) {
+                    int p = Math.max(0, Math.min(100, pct));
+                    idx = min + Math.round((max - min) * p / 100f);
+                    am.setStreamVolume(android.media.AudioManager.STREAM_MUSIC, idx, 0);
+                }
+                return max > min ? Math.round(100f * (idx - min) / (max - min)) : 0;
+            } catch (Throwable t) {
+                return -1;
+            }
+        }
+
+        @JavascriptInterface
+        public void abrirAjustesSonido() {
+            try {
+                final Intent i = new Intent(Settings.ACTION_SOUND_SETTINGS);
+                i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+                runOnUiThread(new Runnable() {
+                    public void run() {
+                        try { startActivity(i); } catch (Throwable ignored) { }
+                    }
+                });
+            } catch (Throwable ignored) { }
+        }
+
         @JavascriptInterface
         public void abrirAjustesPantalla() {
             try {
@@ -404,6 +594,18 @@ public class MainActivity extends Activity {
                     o.put("paquete", ai.packageName);
                     o.put("nombre", pm.getApplicationLabel(ai).toString());
                     o.put("bytes", bytes);
+                    // Icono real del juego (PNG base64) para el selector con imagenes.
+                    try {
+                        Drawable d = pm.getApplicationIcon(ai);
+                        int px = Math.max(64, Math.round(64 * getResources().getDisplayMetrics().density));
+                        Bitmap bmp = Bitmap.createBitmap(px, px, Bitmap.Config.ARGB_8888);
+                        Canvas cv = new Canvas(bmp);
+                        d.setBounds(0, 0, px, px);
+                        d.draw(cv);
+                        ByteArrayOutputStream bo = new ByteArrayOutputStream();
+                        bmp.compress(Bitmap.CompressFormat.PNG, 100, bo);
+                        o.put("icono", "data:image/png;base64," + Base64.encodeToString(bo.toByteArray(), Base64.NO_WRAP));
+                    } catch (Throwable ignored) { }
                     arr.put(o);
                 }
             } catch (Throwable e) {

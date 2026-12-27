@@ -34,6 +34,36 @@ Qué hace de verdad: lee apps instaladas y su tamaño, muestra última vez de us
 desinstalador del sistema, lee RAM/almacenamiento/batería y pide a Android liberar apps en
 segundo plano. No usa "mods" ni permisos raros (sin accesibilidad, sin root).
 
+### Nuevo en v2.4.0 (27/12/2026) — Todo lo gratis del reel de Hypra, con marca propia MACRA (panel + Gamer)
+- **APK:** `MACRA_Mobile.apk` (versionCode **15** / versionName **2.4.0**, 160,276 bytes, SHA-256 `E7A26724BBCF1DDA9ADDBB1C0E87513152186B6AD2FA2B5EDBA9B1836928CE36`). Compilada y probada; pendiente de instalar en el A07.
+- **Pestaña arreglada (bug):** antes, al arrastrar la pestaña ⚡ se iba al borde derecho y, al soltarla, cerraba los paneles. Ahora **siempre queda pegada al borde IZQUIERDO** (solo se mueve en vertical) y **moverla ya no cierra los paneles**.
+- **Panel izquierdo (HYPER MODE):** subtítulo con el **juego elegido** en Gamer, chip **● LIVE** que cambia a **● REC** al grabar, reloj de sesión junto al subtítulo, gauge de temperatura, minigráfica y **3 bloques: SESIÓN / BATERÍA / REFRESCO**, además de RAM, RAM Plus y ahorro.
+- **Panel derecho (COMMANDS):** chip con **contador de activas** (p. ej. «1 ACTIVA»), y grid de 2 columnas: Boost | Mira, Foco | Ahorro, **Grabar | Filtro**, **Pantalla | Estado**, Entrenar | Sensi; sliders de tamaño/opacidad de la mira e **intensidad del filtro (0–45 %)**; botón rojo **Cerrar sesión** y **Apagar panel**.
+  - **Grabar:** grabador propio con **MediaProjection** (permiso oficial de Android): video H.264 **sin audio** en `Movies/MACRA/Grabacion_AAAAMMDD_HHMMSS.mp4`; notificación con «Detener»; se detiene también desde el panel; el chip pasa a ● REC. Android siempre muestra su aviso de captura.
+  - **Filtro:** capa de color **cálida** translúcida que no recibe toques, regulable y reversible (se quita al cerrar sesión/apagar panel o cerrar la app). Es una capa suave, **no** un filtro GPU.
+  - **Pantalla:** toast con los **Hz reales** y abre los ajustes de pantalla del cel (no fuerza 120 Hz).
+  - **Estado:** abre MACRA en **Inicio** (RAM, almacenamiento, batería y temperatura en vivo).
+- **Gamer v2.4.0:**
+  - **🧰 Tune your setup:** **Crosshair** (abre Mira), **Sound tuning** (tonos de prueba izquierda/centro/derecha con WebAudio + volumen multimedia real del cel + abrir ajustes de sonido), **Network check** (ping TCP real: 3 conexiones cronometradas a 1.1.1.1:443; si falla, 8.8.8.8:53; muestra ms, mín/máx, jitter y veredicto) y **Practice** (abre Warm-up).
+  - **Overlay de optimización:** ahora muestra **«Pantalla a XX Hz detectada ✓»** con los Hz reales del celular, como el reel.
+  - `guardarJuego(pkg, nombre)` guarda el juego elegido para el subtítulo del panel y para volver a él tras grabar.
+- **Pruebas:** `test_220.py` (Playwright/Edge) actualizado a v2.4.0; cubre Tune your setup (volumen, tonos L/C/R, ping 42 ms, Crosshair, Practice), guardarJuego, overlay con Hz, textos nuevos del panel, comparativa nueva y todo lo anterior. `build_apk.py` OK (versionCode 15 / 2.4.0).
+- **Honestidad:** reproduce las ideas y el layout del reel con implementación y marca propias MACRA (no se copió código, arte, logo, nombre ni capturas de Hypra). Sin root, sin accesibilidad y sin pagos. No se puede sin root: EQ del sistema, filtros GPU reales, Replay Vault, grabación con audio interno ni ping dentro del juego; MACRA no lo finge.
+
+### Nuevo en v2.3.0 (26/12/2026) — Paneles laterales estilo command center + selector de juegos con imágenes
+- **⚡ Paneles flotantes nuevos (PanelService):** al tocar la pestaña ⚡ (borde **izquierdo**) se abren:
+  - **HYPER MODE (izquierda):** medidor de temperatura con arco rojo/naranja, minigráfica de los últimos ~40 s, reloj de sesión, chips «Live stats / Live monitor» y stats en vivo (RAM, RAM Plus, pantalla Hz, batería, ahorro).
+  - **COMMANDS IN-GAME (derecha):** Boost, Mira ON/OFF, Foco ON/OFF, Ahorro ON/OFF (**toca dos veces para confirmar**, reversible), Entrenar, Sensi 0–200 %, sliders de **tamaño** y **opacidad** de la mira, botón rojo **Cerrar sesión** y **Apagar panel**.
+  - En **horizontal** se abren los dos paneles a la vez (stats a la izquierda, comandos a la derecha); en **vertical** va todo en un solo panel desplazable. **Al girar la pantalla ya no se cierra**: se rehace al nuevo tamaño. Si el contenido no cabe, el panel tiene scroll y los botones siempre quedan accesibles.
+  - Estética oscura con acentos rojos, hecha con vistas nativas de Android (Paint/Canvas propios): sin código, arte, logo ni nombre de Hypra.
+- **🎮 Gamer v2.3.0 (interfaz command center):**
+  - **Selector de juegos con las imágenes reales:** `juegos()` ahora devuelve el icono de cada app (PNG base64, 64 dp) y la pestaña Gamer muestra una cuadrícula de juegos instalados con su icono, nombre y tamaño; si un juego no tiene icono, usa iniciales.
+  - **Optimizar y jugar:** tarjeta del juego elegido con anillo rojo + pantalla de optimización a pantalla completa (anillo de progreso, % y checks: Hyper Boost, Foco, panel flotante, abrir juego). Botón **Solo optimizar**.
+  - Tarjetas de rendimiento/panel/entreno/comparativa con estilo oscuro y rojo; la tabla comparativa se actualizó con los paneles nuevos.
+- **Pruebas:** `test_220.py` (Playwright/Edge): **0 fallos, 0 errores JS**; cubre icono real + respaldo, selector, Solo optimizar, capa de optimización con anillo, apertura del juego, Foco, panel, comparativa y todo lo anterior. `build_apk.py` OK (versionCode 14 / 2.3.0).
+- **Que no se detenga:** el panel corre como servicio en primer plano con START_STICKY; si cierras MACRA desde Recientes el panel sigue (onTaskRemoved); al volver a abrir MACRA se vuelve a levantar si Android lo cerró; tras reiniciar el cel también se reinicia si estaba activo.
+- **Instalada en el A07** (R8YY822CNMY). Nota: se publica directo como v2.3.0 (los cambios de v2.2.1 —panel a la izquierda y ajuste a pantalla— quedan incluidos aquí).
+
 ### Nuevo en v2.2.0 (25/12/2026) — MACRA Gamer más completo
 - **🎮 Gamer rediseñado con 3 secciones:** **Centro** (Cockpit, ahorro de batería, panel lateral derecho, entreno y comparativa), **Mira** y **Warm-up**. Arriba, hero con anillos de batería, RAM y ahorro.
 - **🎯 Mira personalizable de verdad:** 6 formas (Aro+marcas, Punto, Cruz, Semi-cruz, Chevron, Aro+punto), 6 colores (cian, rojo, verde, blanco, amarillo, morado), tamaño 60–160 % y opacidad 30–100 %, con vista previa en vivo y botón Restablecer. Se aplica al instante en la ventana flotante (prefs `hud_color`, `hud_tam`, `hud_opac`) y la mira se recrea sola al cambiar cualquier valor.

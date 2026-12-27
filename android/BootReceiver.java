@@ -4,22 +4,28 @@ import android.content.BroadcastReceiver;
 import android.content.Context;
 import android.content.Intent;
 import android.os.Build;
+import android.provider.Settings;
 
 /**
- * Si el usuario dejo el "Vigilante" (booster en segundo plano) encendido,
- * lo volvemos a levantar cuando se reinicia el telefono.
+ * Al reiniciar el telefono volvemos a levantar lo que el usuario dejo activo:
+ *  - el "Vigilante" (booster en segundo plano), y
+ *  - el panel flotante de juego (si estaba activo y tiene permiso de "Aparecer sobre otras apps").
  */
 public class BootReceiver extends BroadcastReceiver {
     @Override
     public void onReceive(Context context, Intent intent) {
         try {
             if (intent == null || !Intent.ACTION_BOOT_COMPLETED.equals(intent.getAction())) return;
-            if (!BoostService.estaActivo(context)) return;
-            Intent i = new Intent(context, BoostService.class);
-            if (Build.VERSION.SDK_INT >= 26) {
-                context.startForegroundService(i);
-            } else {
-                context.startService(i);
+            if (BoostService.estaActivo(context)) {
+                Intent i = new Intent(context, BoostService.class);
+                if (Build.VERSION.SDK_INT >= 26) context.startForegroundService(i); else context.startService(i);
+            }
+        } catch (Throwable ignored) { }
+        try {
+            if (PanelService.estaActivo(context)
+                    && (Build.VERSION.SDK_INT < 23 || Settings.canDrawOverlays(context))) {
+                Intent p = new Intent(context, PanelService.class);
+                if (Build.VERSION.SDK_INT >= 26) context.startForegroundService(p); else context.startService(p);
             }
         } catch (Throwable ignored) { }
     }
