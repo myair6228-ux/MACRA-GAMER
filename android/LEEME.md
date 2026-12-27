@@ -1,4 +1,4 @@
-# MACRA Mobile + MACRA PC (limpieza y rendimiento)
+# MACRA GAMER (Android) + MACRA PC (limpieza y rendimiento)
 
 ## 1) PC (Windows) — ya funciona
 Desde el HUD de MACRA (`Abrir_MACRA.bat`) botón **🧹 Limpiar PC / Apps**, o por consola:
@@ -22,11 +22,11 @@ También funciona escribiéndole al chat de MACRA: "limpiar pc", "apps instalada
 - Limpiar: solo temporales con +3 días y papelera. No toca documentos personales.
 - Los .bat de `C:\MACRA\tools\downloads` (JDK y Android tools) se pueden borrar después de compilar el APK para recuperar ~330 MB.
 
-## 2) Android — APK: `MACRA_Mobile.apk`
+## 2) Android — APK: `MACRA_GAMER.apk`
 Instalar en el Android:
-1. Pasar `MACRA_Mobile.apk` al celular (USB, WhatsApp a ti mismo, Drive, etc.).
+1. Pasar `MACRA_GAMER.apk` al celular (USB, WhatsApp a ti mismo, Drive, etc.).
 2. Abrirlo y permitir "Instalar apps desconocidas" para la app con la que lo abras.
-3. Al abrir MACRA Mobile: "Permiso de uso" -> activar **MACRA Mobile** en Ajustes de acceso al uso.
+3. Al abrir MACRA GAMER: "Permiso de uso" -> activar **MACRA GAMER** en Ajustes de acceso al uso.
 4. Pestaña **Apps** -> "Sin usar +30 días" o "Grandes" -> Desinstalar (Android pide confirmar).
 5. Pestaña **Inicio**: RAM, almacenamiento, batería, "Liberar memoria", accesos a ajustes.
 
@@ -34,8 +34,15 @@ Qué hace de verdad: lee apps instaladas y su tamaño, muestra última vez de us
 desinstalador del sistema, lee RAM/almacenamiento/batería y pide a Android liberar apps en
 segundo plano. No usa "mods" ni permisos raros (sin accesibilidad, sin root).
 
+### Nuevo en v2.4.1 (27/12/2026) — La app ahora se llama MACRA GAMER (nombre nuevo para encontrarla fácil)
+- **Nombre nuevo:** la app se llama **MACRA GAMER** (etiqueta en Android, título y cabecera: «MACRA GAMER», repo de GitHub **`MACRA-GAMER`**) porque había muchas páginas llamadas «MACRA». El paquete interno sigue siendo `com.macra.mobile`, así que **se instala encima de la versión anterior sin perder datos**.
+- **APK:** `MACRA_GAMER.apk` (versionCode **16** / versionName **2.4.1**, 160,276 bytes, SHA-256 `96CE98EA8F77BF8906A1311B037044C48754AC4716E65B923C068C3B33A5D405`). Compilada y probada; pendiente de instalar en el A07.
+- **Repo nuevo:** https://github.com/myair6228-ux/MACRA-GAMER (el link viejo de GitHub redirige solo). Búscalo como **«MACRA GAMER github»** o **«MACRA GAMER PGAMPLEYS»**.
+- **Textos de la guía actualizados:** el resumen de Hypra en la pestaña Guía ya refleja lo de v2.4 (grabar pantalla, filtro cálido, ping TCP real, Tune your setup) y sus límites honestos.
+- **Pruebas:** `test_220.py` actualizado a v2.4.1 → **0 fallos, 0 errores JS**.
+
 ### Nuevo en v2.4.0 (27/12/2026) — Todo lo gratis del reel de Hypra, con marca propia MACRA (panel + Gamer)
-- **APK:** `MACRA_Mobile.apk` (versionCode **15** / versionName **2.4.0**, 160,276 bytes, SHA-256 `E7A26724BBCF1DDA9ADDBB1C0E87513152186B6AD2FA2B5EDBA9B1836928CE36`). Compilada y probada; pendiente de instalar en el A07.
+- **APK:** `MACRA_GAMER.apk` (versionCode **15** / versionName **2.4.0**, 160,276 bytes, SHA-256 `E7A26724BBCF1DDA9ADDBB1C0E87513152186B6AD2FA2B5EDBA9B1836928CE36`). Compilada y probada; pendiente de instalar en el A07.
 - **Pestaña arreglada (bug):** antes, al arrastrar la pestaña ⚡ se iba al borde derecho y, al soltarla, cerraba los paneles. Ahora **siempre queda pegada al borde IZQUIERDO** (solo se mueve en vertical) y **moverla ya no cierra los paneles**.
 - **Panel izquierdo (HYPER MODE):** subtítulo con el **juego elegido** en Gamer, chip **● LIVE** que cambia a **● REC** al grabar, reloj de sesión junto al subtítulo, gauge de temperatura, minigráfica y **3 bloques: SESIÓN / BATERÍA / REFRESCO**, además de RAM, RAM Plus y ahorro.
 - **Panel derecho (COMMANDS):** chip con **contador de activas** (p. ej. «1 ACTIVA»), y grid de 2 columnas: Boost | Mira, Foco | Ahorro, **Grabar | Filtro**, **Pantalla | Estado**, Entrenar | Sensi; sliders de tamaño/opacidad de la mira e **intensidad del filtro (0–45 %)**; botón rojo **Cerrar sesión** y **Apagar panel**.
@@ -160,8 +167,8 @@ segundo plano. No usa "mods" ni permisos raros (sin accesibilidad, sin root).
 - **Booster:** la app, el Vigilante y el panel comparten la misma lógica y ahora miden el
   tiempo del boost.
 - Tras actualizar, si quieres el panel: conecta el cel a la PC por USB, instala
-  `mobile_app/MACRA_Mobile.apk` (`adb install -r`) y concede "Aparecer sobre otras apps"
-  cuando lo pida (o en Ajustes → Apps → MACRA Mobile → Aparecer sobre otras apps).
+  `mobile_app/MACRA_GAMER.apk` (`adb install -r`) y concede "Aparecer sobre otras apps"
+  cuando lo pida (o en Ajustes → Apps → MACRA GAMER → Aparecer sobre otras apps).
 
 Para recompilar tras cambios: doble clic a `C:\MACRA\mobile_app\compilar_apk.bat`
 (usa JDK 17 + Android build-tools en `C:\MACRA\tools`, sin Android Studio ni Gradle).

@@ -1,10 +1,10 @@
 # -*- coding: utf-8 -*-
 """
-build_apk.py - Compila MACRA Mobile (APK) sin Android Studio, sin Gradle.
+build_apk.py - Compila MACRA GAMER (APK) sin Android Studio, sin Gradle.
 Usa: JDK 17 + commandline-tools (sdkmanager) + build-tools (aapt2, d8, zipalign, apksigner).
 
 Uso:  python build_apk.py
-Salida: C:/MACRA/mobile_app/MACRA_Mobile.apk
+Salida: C:/MACRA/mobile_app/MACRA_GAMER.apk
 """
 import os
 import re
@@ -24,7 +24,7 @@ SDK = TOOLS / "android-sdk"
 KEYSTORE = ROOT / "macra_debug.keystore"
 KS_PASS = "macra123456"
 KS_ALIAS = "macra"
-APK_SALIDA = ROOT / "MACRA_Mobile.apk"
+APK_SALIDA = ROOT / "MACRA_GAMER.apk"
 PKG_PATH = "com/macra/mobile"
 
 
@@ -115,8 +115,8 @@ def build():
         "-o", str(base_apk),
         "--min-sdk-version", "26",
         "--target-sdk-version", "34",
-        "--version-code", "15",
-        "--version-name", "2.4.0",
+        "--version-code", "16",
+        "--version-name", "2.4.1",
     ]
     if res_zip:
         cmd.append(str(res_zip))

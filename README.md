@@ -10,7 +10,7 @@ MACRA es una app (Android) + programa de escritorio (Windows) para **limpiar app
 
 ## ✨ Qué hace
 
-### 📱 MACRA Mobile (Android 8.0+)
+### 📱 MACRA GAMER (Android 8.0+)
 - **🏠 Inicio:** RAM, almacenamiento, batería/temperatura, apps instaladas y accesos rápidos.
 - **📦 Apps:** lista de apps con tamaño y última vez que las usaste; filtros **Grandes (+100 MB)**, **Sin usar +30 días**, **De usuario**, **Todas**. Desinstala con la ventana de confirmación de Android. Las apps de sistema no se tocan.
 - **🚀 Booster (para juegos):**
@@ -58,7 +58,7 @@ MACRA es una app (Android) + programa de escritorio (Windows) para **limpiar app
 - **Renderizado por juego:** detecta juegos/apps de **Steam, Epic y Riot** (y puedes **Agregar .exe...** de cualquier juego). Botón **🚀 Boost + Jugar**: aplica el boost, **fuerza la GPU de alto rendimiento** para ese `.exe` (`UserGpuPreferences → GpuPreference=2`) y lo abre. También **Forzar GPU alta** / **Quitar GPU alta** por separado.
 - **Red / ping:** botón **Medir ping** (Google 8.8.8.8 y Cloudflare 1.1.1.1: promedio, mín, máx y pérdida) y **Vaciar DNS** (admin). Para ping bajo de verdad: cable o Wi-Fi 5 GHz, cerrar descargas, y si usas ExitLag/GearUp que sea solo con ruta probada; ningún programa “mágico” baja la latencia de tu ISP.
 - **Boost Android por USB/Wi-Fi (ADB):** pestaña aparte, con el cel conectado y Depuración USB activada: muestra RAM/almacenamiento/batería y las apps de usuario con proceso vivo; **cierra apps en segundo plano con `force-stop` real** (nunca la app que estás viendo ni el juego abierto), cierra bloat seguro (Facebook system, DTI), mata procesos en caché (`am kill-all`), apaga animaciones y limpia cachés del sistema (`pm trim-caches`). También puedes cerrar apps seleccionadas. Incluye `adb` dentro del `.exe`.
-- **Instalar APK por USB deja todos los permisos puestos:** tras instalar/actualizar `MACRA_Mobile.apk` por ADB, MACRA PC concede notificaciones, `WRITE_SECURE_SETTINGS`, acceso al uso y exención de batería (`deviceidle whitelist`). Con eso la app no muestra avisos de permisos cuando el vigilante está activo.
+- **Instalar APK por USB deja todos los permisos puestos:** tras instalar/actualizar `MACRA_GAMER.apk` por ADB, MACRA PC concede notificaciones, `WRITE_SECURE_SETTINGS`, acceso al uso y exención de batería (`deviceidle whitelist`). Con eso la app no muestra avisos de permisos cuando el vigilante está activo.
 - **⚡ Turbo de juego (v1.3):** con un juego abierto (Free Fire Max, Pokémon Unite, etc.), **“Boost Android + turbo juego”** le pide al GameManager/Game Booster de Samsung bajar la **resolución interna del juego** (`--downscale 0.65`) y **forzar 60 FPS** (`--fps 60`). Nunca cierra el juego que estás viendo. Se revierte con **“Restaurar juego (turbo off)”** (`cmd game reset`). **Medición real en un Galaxy A07 (SM-A075M) con Free Fire Max, hecha con el cel espejado a la PC por Wi-Fi (el espejo consume CPU, no se midió sin espejo):** 3 muestras de ~1–2 s con `SurfaceFlinger --latency` (jank = frame que pasa de 1.6× el refresco): sin turbo **25–38 FPS, 82–98% jank, frame mediano 22–44 ms**; turbo 0.7x **38–43 FPS, 39–50% jank, 16.7 ms**; turbo 0.65x en entrenamiento **59–60 FPS, 0–1.6% jank, 16.6 ms**. Son pocas muestras y de un solo celular: sirve como referencia, no es garantía.
 - **Instalar APK por USB (sin Play Store):** botón en la pestaña Boost Android; instala o actualiza el `.apk` directo por ADB, sin pasar por el aviso de “orígenes desconocidos”.
 - **Quitar aviso de Play Store (ADB):** apaga por ADB la verificación de Play Protect (`package_verifier_enable=0`, `verifier_verify_adb_installs=0`, `package_verifier_user_consent=0`) y permite instalar apps a Chrome/MyFiles. Equivale a desactivar *“Analizar apps con Play Protect”* en el teléfono. Se puede volver a prender cuando quieras.
@@ -75,7 +75,7 @@ MACRA es una app (Android) + programa de escritorio (Windows) para **limpiar app
 > adb shell settings put global package_verifier_enable 0
 > adb shell settings put global verifier_verify_adb_installs 0
 > adb shell settings put global package_verifier_user_consent 0
-> adb install -r MACRA_Mobile.apk
+> adb install -r MACRA_GAMER.apk
 > ```
 > También en el cel: *Ajustes → Seguridad y privacidad → Play Protect → desactivar “Analizar apps con Play Protect”* y *Ajustes → Aplicaciones → Acceso especial → Instalar apps desconocidas → Chrome/Archivos → Permitir*. Con eso ya no salta el aviso; se puede reactivar después.
 - **Limpiar:** borra temporales de más de 3 días y vacía la papelera. No toca documentos personales. (La basura del sistema y el desglose de disco están en MACRA PC, pestaña Limpiar: ver arriba.)
@@ -90,12 +90,12 @@ Ve a la pestaña **[Releases](../../releases/latest)**:
 | Archivo | Para qué |
 |---|---|
 | `MACRA_PC.exe` | Programa de escritorio Windows (doble clic, no requiere instalar nada) |
-| `MACRA_Mobile.apk` | App Android (activar "instalar apps desconocidas") |
+| `MACRA_GAMER.apk` | App Android (activar "instalar apps desconocidas") |
 
 ## 📲 Instalación Android
 
-1. Pasa `MACRA_Mobile.apk` al celular e instálalo.
-2. Al abrirlo, concede **Acceso al uso** (Ajustes → Acceso especial → Acceso al uso → MACRA Mobile).
+1. Pasa `MACRA_GAMER.apk` al celular e instálalo.
+2. Al abrirlo, concede **Acceso al uso** (Ajustes → Acceso especial → Acceso al uso → MACRA GAMER).
 3. *(Opcional, recomendado)* Conecta el cel a la PC por USB con **Depuración USB** activada y corre una vez:
    ```bat
    adb shell pm grant com.macra.mobile android.permission.WRITE_SECURE_SETTINGS
@@ -111,7 +111,7 @@ Requisitos: JDK 17, Android SDK build-tools 35 + platform android-35 (en `C:\MAC
 ```bat
 python android\build_apk.py
 ```
-Salida: `mobile_app\MACRA_Mobile.apk` (firmada con `macra_debug.keystore`; sirve para uso personal).
+Salida: `mobile_app\MACRA_GAMER.apk` (firmada con `macra_debug.keystore`; sirve para uso personal).
 
 ### EXE
 ```bat
@@ -141,7 +141,7 @@ python pc\optimizador_pc.py android estado
 python pc\optimizador_pc.py android procesos
 python pc\optimizador_pc.py android boost
 python pc\optimizador_pc.py android sin-playstore
-python pc\optimizador_pc.py android instalar C:\ruta\MACRA_Mobile.apk
+python pc\optimizador_pc.py android instalar C:\ruta\MACRA_GAMER.apk
 python pc\optimizador_pc.py pantalla estado
 python pc\optimizador_pc.py pantalla abrir
 python pc\optimizador_pc.py pantalla stream
