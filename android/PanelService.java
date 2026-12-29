@@ -44,8 +44,9 @@ import org.json.JSONObject;
 /**
  * MACRA Panel de juego flotante (estilo Game Assistant de OPPO Reno 6 / Game Space).
  *
- * - Pestana "⚡" SIEMPRE pegada al borde IZQUIERDO de la pantalla (estilo OPPO Reno 6 Lite),
- *   se desliza solo en vertical por ese borde. Requiere permiso de
+ * - Barrita "handle" v2.4.2 (como el video de Instagram): una linea blanca delgada y corta,
+ *   discreta, SIEMPRE pegada al borde IZQUIERDO de la pantalla, sin texto ni fondo. Se desliza
+ *   solo en vertical por ese borde. Requiere permiso de
  *   "Aparecer sobre otras apps" / SYSTEM_ALERT_WINDOW, que el usuario concede a mano.
  * - Al tocarla se abren los paneles laterales tipo command center (v2.4.0):
  *   izquierda = HYPER MODE (juego elegido, reloj de sesion, medidor de temperatura, minigrafica,
@@ -53,7 +54,7 @@ import org.json.JSONObject;
  *   derecha = COMMANDS (Boost, Mira, Foco, Ahorro con confirmacion, Grabar pantalla, Filtro calido,
  *   Pantalla, Estado, Entrenar, Sensi, sliders de mira/filtro, Cerrar sesion). En horizontal se abren
  *   los dos; en vertical va todo en un solo panel desplazable. Al girar la pantalla NO se cierran.
- * - La pestana SIEMPRE queda pegada al borde IZQUIERDO; arrastrarla solo la mueve en vertical.
+ * - La barrita SIEMPRE queda pegada al borde IZQUIERDO; arrastrarla solo la mueve en vertical.
  * - Es un panel legitimo de rendimiento: NO lee toques dentro de juegos, NO inyecta gestos,
  *   NO modifica ajustes del juego ni usa accesibilidad/root.
  */
@@ -429,14 +430,15 @@ public class PanelService extends Service {
     }
 
     /**
-     * Pestana estilo Game Assistant de OPPO Reno 6 Lite: una lengueta vertical pegada al
-     * borde IZQUIERDO de la pantalla. Se arrastra solo por ese borde (vertical) y tocarla
-     * abre/cierra el panel lateral, que entra desde la izquierda.
+     * Barrita lateral v2.4.2 (como el video de Instagram): una linea blanca DELGADA y CORTA
+     * pegada al borde IZQUIERDO de la pantalla, sin texto ni fondo (solo ~4 x 34 dp visibles;
+     * antes era una lengueta de 32 x 102 dp con ⚡ y MACRA). Se arrastra solo por ese borde
+     * (vertical) y tocarla abre/cierra el panel lateral, que entra desde la izquierda.
      */
     private void crearPestana() {
         final int[] pant = pantalla();
-        final int w = dp(32);
-        final int hh = dp(102);
+        final int w = dp(26);   // area tactil discreta (la linea visible mide dp(4) de ancho)
+        final int hh = dp(52);  // alto del area tactil (la linea visible mide dp(34) de alto)
         SharedPreferences prefs = getSharedPreferences(PREFS, MODE_PRIVATE);
         int yGuardado = prefs.getInt(CLAVE_Y, -1);
         int minY = dp(44);
@@ -446,35 +448,17 @@ public class PanelService extends Service {
 
         LinearLayout caja = new LinearLayout(this);
         caja.setOrientation(LinearLayout.VERTICAL);
-        caja.setGravity(Gravity.CENTER);
-        caja.setPadding(0, dp(8), 0, dp(8));
-        caja.setElevation(dp(8));
+        caja.setGravity(Gravity.CENTER_VERTICAL);
+        caja.setPadding(dp(2), 0, 0, 0); // la linea queda pegada al borde izquierdo
+        caja.setBackgroundColor(Color.TRANSPARENT);
+
+        // La "barrita": linea blanca vertical, delgada, corta y con puntas redondeadas.
+        View linea = new View(this);
         GradientDrawable fondo = new GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM,
-                new int[]{0xFF2FD8FF, 0xFF2F6BFF, 0xFF6D5BFF});
-        fondo.setCornerRadius(dp(16));
-        fondo.setStroke(dp(1), 0xCCFFFFFF);
-        caja.setBackground(fondo);
-
-        TextView rayo = new TextView(this);
-        rayo.setText("⚡");
-        rayo.setTextSize(TypedValue.COMPLEX_UNIT_SP, 17);
-        rayo.setTextColor(Color.WHITE);
-        rayo.setGravity(Gravity.CENTER);
-        rayo.setTypeface(Typeface.DEFAULT_BOLD);
-        rayo.setIncludeFontPadding(false);
-        caja.addView(rayo, new LinearLayout.LayoutParams(
-                LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT));
-
-        TextView marca = new TextView(this);
-        marca.setText("M\nA\nC\nR\nA");
-        marca.setTextSize(TypedValue.COMPLEX_UNIT_SP, 6.5f);
-        marca.setTextColor(0xF2FFFFFF);
-        marca.setGravity(Gravity.CENTER);
-        marca.setTypeface(Typeface.DEFAULT_BOLD);
-        marca.setIncludeFontPadding(false);
-        marca.setLineSpacing(0, 0.92f);
-        caja.addView(marca, new LinearLayout.LayoutParams(
-                LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT));
+                new int[]{0xF2FFFFFF, 0xD9FFFFFF});
+        fondo.setCornerRadius(dp(2));
+        linea.setBackground(fondo);
+        caja.addView(linea, new LinearLayout.LayoutParams(dp(4), dp(34)));
 
         lpPestana = new WindowManager.LayoutParams(
                 w, hh,
@@ -1827,7 +1811,7 @@ public class PanelService extends Service {
             b = new Notification.Builder(this);
         }
         b.setContentTitle("MACRA Panel de juego activo")
-                .setContentText("Toca la pestaña ⚡ del borde de la pantalla para boostear o abrir el entrenamiento Pro")
+                .setContentText("Toca la barrita blanca del borde izquierdo de la pantalla para boostear o abrir el entrenamiento Pro")
                 .setSmallIcon(android.R.drawable.stat_notify_sync)
                 .setOngoing(true)
                 .setOnlyAlertOnce(true)

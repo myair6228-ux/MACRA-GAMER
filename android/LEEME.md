@@ -34,6 +34,13 @@ Qué hace de verdad: lee apps instaladas y su tamaño, muestra última vez de us
 desinstalador del sistema, lee RAM/almacenamiento/batería y pide a Android liberar apps en
 segundo plano. No usa "mods" ni permisos raros (sin accesibilidad, sin root).
 
+### Nuevo en v2.4.2 (29/12/2026) — Barrita de la izquierda chiquita y discreta (como el video de Instagram)
+- **Pedido:** «lo de la barrita de la izquierda hay que hacerlo chiquito, mira cómo está en el video y hay que hacerlo así».
+- **Barrita nueva (`PanelService.crearPestana`):** antes era una lengüeta de **32 × 102 dp** con degradado azul→morado, borde blanco, **⚡** y la palabra **MACRA** en vertical. Ahora es una **línea blanca delgada y corta** (4 × 34 dp visibles, puntas redondeadas, sin texto ni fondo) pegada al borde **izquierdo**, como el handle del video; el área para tocarla/arrastrarla mide 26 × 52 dp. Sigue **siempre pegada al borde izquierdo**, solo se desliza en vertical, al tocarla abre/cierra el panel y moverla **no** lo cierra. Sin cambios en los paneles HYPER MODE / COMMANDS ni en lo demás.
+- **Textos actualizados:** avisos y guía dentro de la app ahora dicen «barrita blanca del borde izquierdo» en lugar de «pestaña ⚡»; notificación del panel también.
+- **APK:** `MACRA_GAMER.apk` (versionCode **17** / versionName **2.4.2**, 160,276 bytes, SHA-256 `4209265EFE6A48EBB6F1A3A044637BB6B99C9E9CCC1686C6D6D9A29540131483`). Compilada y probada; pendiente de instalar en el A07 (cuando esté conectado).
+- **Pruebas:** `test_220.py` actualizado a v2.4.2 (hero + texto de la barrita) → **0 fallos, 0 errores JS** (`test_242_out.txt`).
+
 ### Nuevo en v2.4.1 (27/12/2026) — La app ahora se llama MACRA GAMER (nombre nuevo para encontrarla fácil)
 - **Nombre nuevo:** la app se llama **MACRA GAMER** (etiqueta en Android, título y cabecera: «MACRA GAMER», repo de GitHub **`MACRA-GAMER`**) porque había muchas páginas llamadas «MACRA». El paquete interno sigue siendo `com.macra.mobile`, así que **se instala encima de la versión anterior sin perder datos**.
 - **APK:** `MACRA_GAMER.apk` (versionCode **16** / versionName **2.4.1**, 160,276 bytes, SHA-256 `96CE98EA8F77BF8906A1311B037044C48754AC4716E65B923C068C3B33A5D405`). Compilada y probada; pendiente de instalar en el A07.

@@ -115,8 +115,8 @@ def build():
         "-o", str(base_apk),
         "--min-sdk-version", "26",
         "--target-sdk-version", "34",
-        "--version-code", "16",
-        "--version-name", "2.4.1",
+        "--version-code", "17",
+        "--version-name", "2.4.2",
     ]
     if res_zip:
         cmd.append(str(res_zip))

@@ -1060,7 +1060,7 @@
         }else{
           const r = JSON.parse(nat.iniciarPanel());
           if(r.necesitaPermiso){ toast("Concede «Aparecer sobre otras apps» y vuelve: el panel se abrirá solo."); return; }
-          toast(r.ok ? "⚡ Panel lateral activado. Busca la pestaña ⚡ pegada al borde izquierdo de tu pantalla." : ("No se pudo abrir el panel: " + (r.error||"revisa el permiso")));
+          toast(r.ok ? "⚡ Panel lateral activado. Busca la barrita blanca pegada al borde izquierdo de tu pantalla." : ("No se pudo abrir el panel: " + (r.error||"revisa el permiso")));
           cargarGamer(false); cargarPro(true);
         }
       }catch(e){ toast("Error con el panel: " + e); }
@@ -1079,7 +1079,7 @@
           if(!r.ok){ toast("No se pudo encender el panel lateral: " + (r.error||"revisa el permiso")); return; }
         }
         if(S.pro && S.pro.info) S.pro.info.panelActivo = true;
-        toast("✅ Panel lateral encendido. Abre tu juego y toca la pestaña ⚡ del borde → «🎯 Entrenar EN VIVO aquí mismo»: todo pasa en la ventana flotante, sin salir del juego");
+        toast("✅ Panel lateral encendido. Abre tu juego y toca la barrita blanca del borde izquierdo → «🎯 Entrenar EN VIVO aquí mismo»: todo pasa en la ventana flotante, sin salir del juego");
         cargarPro(true);
       }catch(e){ toast("Error: " + e); }
     }
@@ -1253,7 +1253,7 @@
 
     const hero = `
     <div class="hero ghero">
-      <div class="tag">🎮 MACRA GAMER · COMMAND CENTER · v2.4.1</div>
+      <div class="tag">🎮 MACRA GAMER · COMMAND CENTER · v2.4.2</div>
       <div class="htitle">Tu cel en <span>modo gamer</span>, sin cuentas ni suscripción</div>
       <div class="rings">
         <div class="ring" style="--v:${bat}%; --c:#36e08a"><div class="rc"><b>${e.bateriaPct>=0?e.bateriaPct+"%":"—"}</b><small>Batería${temp>0?" · "+temp+"°C":""}</small></div></div>
@@ -1329,11 +1329,11 @@
           <div class="vig-dot"></div>
           <div class="info">
             <div class="name">${panelOn ? "⚡ Panel lateral activo" : "🌙 Panel lateral apagado"}</div>
-            <div class="meta">${panelOn ? "Pestaña ⚡ pegada SIEMPRE al borde izquierdo: tócala para abrir los paneles" : "Pestaña ⚡ fija a la izquierda: ábrela y verás HYPER MODE (stats) y COMMANDS (atajos)"}</div>
+            <div class="meta">${panelOn ? "Barrita blanca pegada SIEMPRE al borde izquierdo: tócala para abrir los paneles" : "Barrita blanca fija a la izquierda: ábrela y verás HYPER MODE (stats) y COMMANDS (atajos)"}</div>
           </div>
           <button class="vig-btn ${panelOn?"off":""}" onclick="MacraAcciones.panelToggle()">${panelOn?"Apagar":"Activar"}</button>
         </div>
-        <div class="vig-extra">La pestaña ⚡ queda <b>siempre pegada al borde izquierdo</b> (se desliza solo en vertical; moverla ya no cierra los paneles). Al abrirla: <b>HYPER MODE</b> (juego elegido, medidor de temperatura, minigráfica, bloques SESIÓN / BATERÍA / REFRESCO, RAM, RAM Plus, ahorro y chip LIVE/REC) y <b>COMMANDS</b> (contador de activas + Boost, Mira, Foco, Ahorro con confirmación en 2 toques, <b>Grabar</b>, <b>Filtro</b>, <b>Pantalla</b>, <b>Estado</b>, Entrenar, Sensi y sliders de tamaño/opacidad de mira e intensidad de filtro; botón rojo «Cerrar sesión»). En horizontal se abren los dos paneles; en vertical van juntos en un panel desplazable y <b>no se cierran al girar</b>.${overlayOk(g)?"":" <span style=\"color:#fde68a\">Falta conceder «Aparecer sobre otras apps».</span>"}</div>
+        <div class="vig-extra">La barrita blanca queda <b>siempre pegada al borde izquierdo</b>, chiquita y discreta (una línea delgada y corta, sin texto, como en el video; se desliza solo en vertical y moverla ya no cierra los paneles). Al tocarla: <b>HYPER MODE</b> (juego elegido, medidor de temperatura, minigráfica, bloques SESIÓN / BATERÍA / REFRESCO, RAM, RAM Plus, ahorro y chip LIVE/REC) y <b>COMMANDS</b> (contador de activas + Boost, Mira, Foco, Ahorro con confirmación en 2 toques, <b>Grabar</b>, <b>Filtro</b>, <b>Pantalla</b>, <b>Estado</b>, Entrenar, Sensi y sliders de tamaño/opacidad de mira e intensidad de filtro; botón rojo «Cerrar sesión»). En horizontal se abren los dos paneles; en vertical van juntos en un panel desplazable y <b>no se cierran al girar</b>.${overlayOk(g)?"":" <span style=\"color:#fde68a\">Falta conceder «Aparecer sobre otras apps».</span>"}</div>
       </div>
       <button class="btn ${g.autoPanel?"green":"ghost"}" onclick="MacraAcciones.panelAuto(${g.autoPanel?"false":"true"})">${g.autoPanel?"✅ Auto-inicio al abrir juegos: ACTIVADO":"Auto-inicio al abrir juegos: desactivado (tocar para activar)"}</button>
     </div>
@@ -1363,7 +1363,7 @@
     <div class="card">
       <h3>🆚 Hypra – For Gamers vs MACRA Gamer</h3>
       <table class="tabla">
-        <tr><th>Hypra – For Gamers</th><th>En MACRA GAMER v2.4.1</th></tr>
+        <tr><th>Hypra – For Gamers</th><th>En MACRA GAMER v2.4.2</th></tr>
         <tr><td>Cuenta + suscripción <b>Hypra Pro</b></td><td class="peso">Gratis, sin cuenta, sin anuncios y sin pagos</td></tr>
         <tr><td>Hyper Mode: panel flotante de stats</td><td><b>HYPER MODE</b> a la izquierda: juego elegido, LIVE/REC, medidor de temperatura, minigráfica, bloques SESIÓN / BATERÍA / REFRESCO, RAM, RAM Plus y ahorro</td></tr>
         <tr><td>Commands in-game (botones + sliders)</td><td><b>COMMANDS</b> a la derecha (en horizontal): contador de activas + Boost, Mira, Foco, Ahorro (toca 2 veces para confirmar), <b>Grabar</b>, <b>Filtro</b>, <b>Pantalla</b>, <b>Estado</b>, Entrenar, Sensi y sliders de tamaño/opacidad de mira e intensidad de filtro; «Cerrar sesión» rojo</td></tr>
@@ -1697,7 +1697,7 @@
 
     <div class="card"><h3>🧪 Los videos nuevos (Hypra, X-Boost, Shizuku, AxManager): qué sí tomó MACRA</h3>
       <div class="fine">Resumen de lo que muestran los videos que mandaste. MACRA copia lo que se puede hacer sin root ni permisos raros y te dice con claridad lo que no.</div>
-      <div class="tip"><b>Hypra – For Gamers:</b> muestra un “Hyper Mode” que prioriza rendimiento, pausa apps de fondo antes de lanzar el juego, un panel flotante <i>Command Center</i> con stats y comandos en juego, y perfiles de sonido. <b>En MACRA GAMER v2.4.1 (pestaña 🎮 Gamer):</b> paneles flotantes <b>HYPER MODE</b> (juego elegido, medidor de temperatura, SESIÓN/BATERÍA/REFRESCO) y <b>COMMANDS</b> (Boost, Mira, Foco, Ahorro con confirmación, <b>Grabar</b>, <b>Filtro</b>, <b>Pantalla</b>, <b>Estado</b>, Entrenar, Sensi y sliders), <b>⚡ Hyper Boost</b> (detecta tu juego en primer plano y no lo toca; pide cerrar solo apps de usuario en 2º plano; guarda/restaura animaciones), <b>🎯 Foco</b> = No molestar real, <b>🎯 mira flotante</b> personalizable, <b>🔋 quitar el ahorro de batería</b> con confirmación (clave <code>low_power</code>), <b>Tune your setup</b> (Crosshair, tonos L/R + volumen real, ping TCP real), <b>grabador de pantalla</b> con permiso de Android (video sin audio), <b>filtro cálido</b> regulable (capa suave, no filtro GPU) y entrenamiento de sensibilidad 0–200% en la ventana flotante. <b>No hace:</b> EQ de audio del sistema, señales visuales de sonido, filtros GPU reales, Replay Vault, grabación con audio interno, medir el ping interno del juego, “sound boosting” ni inyectar toques/macros; Hypra pide cuenta y Hypra Pro, MACRA GAMER no.</div>
+      <div class="tip"><b>Hypra – For Gamers:</b> muestra un “Hyper Mode” que prioriza rendimiento, pausa apps de fondo antes de lanzar el juego, un panel flotante <i>Command Center</i> con stats y comandos en juego, y perfiles de sonido. <b>En MACRA GAMER v2.4.2 (pestaña 🎮 Gamer):</b> <b>barrita blanca chiquita</b> pegada al borde izquierdo (delgada y corta, sin texto, como en el video) que abre los paneles flotantes <b>HYPER MODE</b> (juego elegido, medidor de temperatura, SESIÓN/BATERÍA/REFRESCO) y <b>COMMANDS</b> (Boost, Mira, Foco, Ahorro con confirmación, <b>Grabar</b>, <b>Filtro</b>, <b>Pantalla</b>, <b>Estado</b>, Entrenar, Sensi y sliders), <b>⚡ Hyper Boost</b> (detecta tu juego en primer plano y no lo toca; pide cerrar solo apps de usuario en 2º plano; guarda/restaura animaciones), <b>🎯 Foco</b> = No molestar real, <b>🎯 mira flotante</b> personalizable, <b>🔋 quitar el ahorro de batería</b> con confirmación (clave <code>low_power</code>), <b>Tune your setup</b> (Crosshair, tonos L/R + volumen real, ping TCP real), <b>grabador de pantalla</b> con permiso de Android (video sin audio), <b>filtro cálido</b> regulable (capa suave, no filtro GPU) y entrenamiento de sensibilidad 0–200% en la ventana flotante. <b>No hace:</b> EQ de audio del sistema, señales visuales de sonido, filtros GPU reales, Replay Vault, grabación con audio interno, medir el ping interno del juego, “sound boosting” ni inyectar toques/macros; Hypra pide cuenta y Hypra Pro, MACRA GAMER no.</div>
       <div class="tip"><b>Game Space X-Boost (YouTube: “Nuevo Lanzador de Juegos”):</b> X-Boost con modo Performance, limpieza de RAM y bloqueo de notificaciones; ajustes de GPU (texturas “Speed First”), optimización táctil, aceleración de red y panel X-ARENA con FPS/CPU/temperatura y grabación. <b>En MACRA:</b> lo de RAM, notificaciones y panel flotante sí (sin FPS reales del juego: Android no los da a apps normales); <b>no hace:</b> filtrar texturas, “acelerar la red” ni bloquear llamadas entrantes (grabar pantalla sí, con el permiso de Android: video sin audio). Los ajustes de GPU/red de esos videos dependen de root, Shizuku o del propio juego.</div>
       <div class="tip"><b>App con Shizuku (YouTube: “Optimiza cualquier juego”):</b> modos de optimización, motor OpenGL/Vulkan, API gráfica, Hz y DPI por app, cerrar apps, limpiar caché, programar optimizaciones y desinstalar apps de sistema. <b>En MACRA:</b> boost, caché propia, foco y desinstalar apps de usuario; <b>no hace:</b> cambiar el motor gráfico, el DPI, los Hz por app ni desinstalar apps del sistema: eso pide Shizuku/ADB/root. Si quieres Hz o DPI por app, usa esa app con Shizuku o los ajustes del celular. Para cierre forzado real y turbo de resolución/FPS, MACRA PC por USB (botón “Boost Android”).</div>
       <div class="tip"><b>AxManager: Void RAM, Tactil Pro y Game Scale (YouTube: “¿Tu Android se TRABA al JUGAR?”):</b> módulos sin root que liberan RAM, ajustan respuesta táctil/animaciones/refresco y reducen la resolución de juegos compatibles. <b>En MACRA:</b> RAM/animaciones/refresco (te lleva a Ajustes de pantalla para que subas los Hz) y el entrenamiento táctil para afinar sensi y botón; <b>no hace:</b> bajar la resolución interna del juego. Eso ya lo hace el turbo de MACRA PC con ADB o Game Booster en Samsung. Los resultados de esos videos dependen del celular; MACRA no promete FPS.</div>
@@ -2048,14 +2048,14 @@
           <div class="vig-dot"></div>
           <div class="info">
             <div class="name">${panelOn ? "⚡ Panel lateral encendido" : "🌙 Panel lateral apagado"}</div>
-            <div class="meta">${panelOn ? "Abre tu juego y toca la pestaña ⚡ del borde → «🎯 Entrenar EN VIVO aquí mismo»" : "Toca el botón para encender el panel lateral"}</div>
+            <div class="meta">${panelOn ? "Abre tu juego y toca la barrita blanca del borde izquierdo → «🎯 Entrenar EN VIVO aquí mismo»" : "Toca el botón para encender el panel lateral"}</div>
           </div>
           <button class="vig-btn ${panelOn ? "off" : ""}" onclick="MacraAcciones.panelToggle()">${panelOn ? "Apagar" : "Activar"}</button>
         </div>
         <div class="vig-extra">Las 3 rondas se dibujan <b>dentro de la misma ventana flotante del panel</b>, encima de Free Fire u otro juego (la ventana flotante NO se cierra ni abre la app, así el juego no se pausa). Mientras dura la ronda los toques dentro de la ventanita los recibe MACRA; el botón <b>SALIR</b> está siempre arriba. Al terminar, la sesión se guarda y <b>tu sensibilidad (0–200%, sin francotirador ni cámara) aparece ahí mismo</b> en la ventana flotante. <b>Úsalo en la sala de entrenamiento o antes de entrar a partida, no en partida activa.</b>${overlayOk ? "" : " <span style=" + '"color:#fde68a"' + ">Falta conceder «Aparecer sobre otras apps».</span>"}</div>
       </div>
       <button class="btn primary big" onclick="MacraAcciones.entrenoEnVivo()">🔥 Preparar entrenamiento EN VIVO</button>
-      <div class="fine" style="margin-top:8px"><b>1)</b> Toca el botón. <b>2)</b> Abre tu juego. <b>3)</b> Toca la pestaña ⚡ del borde. <b>4)</b> Toca «🎯 Entrenar EN VIVO aquí mismo». <b>5)</b> Haz las 3 rondas y toca «Guardar y ver sensibilidad»: el resultado sale en la misma ventana flotante (y también queda en la pestaña <b>Pro</b>).</div>
+      <div class="fine" style="margin-top:8px"><b>1)</b> Toca el botón. <b>2)</b> Abre tu juego. <b>3)</b> Toca la barrita blanca del borde izquierdo. <b>4)</b> Toca «🎯 Entrenar EN VIVO aquí mismo». <b>5)</b> Haz las 3 rondas y toca «Guardar y ver sensibilidad»: el resultado sale en la misma ventana flotante (y también queda en la pestaña <b>Pro</b>).</div>
     </div>` : "";
 
     const resumen = !T && ses.length ? `<div class="card">
