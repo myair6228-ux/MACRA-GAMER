@@ -12,6 +12,8 @@ import android.content.SharedPreferences;
 import android.content.pm.ApplicationInfo;
 import android.content.pm.PackageManager;
 import android.content.pm.ResolveInfo;
+import android.net.Uri;
+import android.net.wifi.WifiManager;
 import android.os.BatteryManager;
 import android.os.Build;
 import android.os.Environment;
@@ -208,6 +210,254 @@ public final class BoostUtil {
         } catch (Throwable t) {
             return false;
         }
+    }
+
+    // ------------------------------------------------------------------ Boost de JUEGO (v2.4.3)
+    // Optimizacion REAL del juego, no solo RAM: fuerza el refresco maximo de la pantalla,
+    // quita desenfoques, apaga el ahorro de bateria (que baja CPU/GPU), activa el
+    // "Procesamiento mejorado" de Samsung (sem_enhanced_cpu_responsiveness=1), pone las
+    // animaciones en 0 y sujeta un WifiLock de baja latencia. Guarda los valores originales
+    // y los restaura tal cual. "No se desoptimiza": BoostJuegoService y el panel lo vuelven
+    // a aplicar si Android/Samsung revierte algo, hasta que el usuario quite el boost.
+
+    private static final String[] CLAVES_JUEGO_SYSTEM = {"min_refresh_rate", "peak_refresh_rate"};
+    private static final String[] CLAVES_JUEGO_GLOBAL = {"disable_window_blurs", "sem_enhanced_cpu_responsiveness", "low_power"};
+    private static WifiManager.WifiLock wifiJuego;
+
+    public static boolean esSamsung() {
+        try {
+            String m = Build.MANUFACTURER;
+            return m != null && m.toLowerCase().contains("samsung");
+        } catch (Throwable t) { return false; }
+    }
+
+    /** Refresco maximo que soporta la pantalla (p. ej. 90.0 en el A07). */
+    public static float hzMaximos(Context c) {
+        try {
+            WindowManager wm = (WindowManager) c.getSystemService(Context.WINDOW_SERVICE);
+            Display d = wm != null ? wm.getDefaultDisplay() : null;
+            if (d == null) return 0f;
+            float max = 0f;
+            Display.Mode[] modos = d.getSupportedModes();
+            if (modos != null) {
+                for (Display.Mode m : modos) if (m != null && m.getRefreshRate() > max) max = m.getRefreshRate();
+            }
+            if (max <= 0f) {
+                try { max = d.getMode().getRefreshRate(); } catch (Throwable ignored) { }
+            }
+            return Math.round(max * 10f) / 10f;
+        } catch (Throwable t) { return 0f; }
+    }
+
+    /** Refresco que la pantalla esta usando ahora mismo (Hz reales que reporta Android). */
+    public static float hzActual(Context c) {
+        try {
+            WindowManager wm = (WindowManager) c.getSystemService(Context.WINDOW_SERVICE);
+            Display d = wm != null ? wm.getDefaultDisplay() : null;
+            if (d == null) return 0f;
+            return Math.round(d.getRefreshRate() * 10f) / 10f;
+        } catch (Throwable t) { return 0f; }
+    }
+
+    private static float leerFloatSistema(ContentResolver cr, String key, float def) {
+        try {
+            String v = Settings.System.getString(cr, key);
+            if (v == null || v.trim().isEmpty()) return def;
+            return Float.parseFloat(v.trim());
+        } catch (Throwable t) { return def; }
+    }
+
+    private static int leerIntGlobal(ContentResolver cr, String key, int def) {
+        try { return Settings.Global.getInt(cr, key, def); } catch (Throwable t) { return def; }
+    }
+
+    private static void guardarOriginalesJuego(Context c) {
+        try {
+            SharedPreferences sp = c.getSharedPreferences(PREFS, Context.MODE_PRIVATE);
+            if (sp.getBoolean("gb_guardado", false)) return;
+            ContentResolver cr = c.getContentResolver();
+            SharedPreferences.Editor e = sp.edit();
+            for (String k : CLAVES_JUEGO_SYSTEM) e.putString("gb_sys_" + k, Settings.System.getString(cr, k));
+            for (String k : CLAVES_JUEGO_GLOBAL) e.putString("gb_glob_" + k, Settings.Global.getString(cr, k));
+            e.putBoolean("gb_guardado", true).apply();
+        } catch (Throwable ignored) { }
+    }
+
+    private static void restaurarClave(ContentResolver cr, boolean sistema, String key, String orig) {
+        try {
+            if (orig == null) {
+                try { cr.delete(sistema ? Settings.System.getUriFor(key) : Settings.Global.getUriFor(key), null, null); }
+                catch (Throwable ignored) { }
+                try {
+                    if (sistema) Settings.System.putString(cr, key, null);
+                    else Settings.Global.putString(cr, key, null);
+                } catch (Throwable ignored) { }
+            } else if (sistema) Settings.System.putString(cr, key, orig);
+            else Settings.Global.putString(cr, key, orig);
+        } catch (Throwable ignored) { }
+    }
+
+    private static boolean asegurarWifiJuego(Context c) {
+        try {
+            Context app = c.getApplicationContext();
+            WifiManager wm = (WifiManager) app.getSystemService(Context.WIFI_SERVICE);
+            if (wm == null) return false;
+            if (wifiJuego == null) {
+                int modo = Build.VERSION.SDK_INT >= 29
+                        ? WifiManager.WIFI_MODE_FULL_LOW_LATENCY
+                        : WifiManager.WIFI_MODE_FULL_HIGH_PERF;
+                wifiJuego = wm.createWifiLock(modo, "macra:juego_baja_latencia");
+                wifiJuego.setReferenceCounted(false);
+            }
+            if (!wifiJuego.isHeld()) wifiJuego.acquire();
+            return wifiJuego.isHeld();
+        } catch (Throwable t) { return false; }
+    }
+
+    private static void soltarWifiJuego() {
+        try { if (wifiJuego != null && wifiJuego.isHeld()) wifiJuego.release(); } catch (Throwable ignored) { }
+        wifiJuego = null;
+    }
+
+    /**
+     * Aplica el boost de JUEGO. Devuelve JSON con lo aplicado; si no hay WRITE_SECURE_SETTINGS
+     * devuelve aplicado=false sin romper nada.
+     */
+    public static JSONObject aplicarBoostJuego(Context c) {
+        JSONObject o = new JSONObject();
+        try {
+            boolean puede = puedeEscribirAjustes(c);
+            o.put("escrituraOk", puede);
+            if (!puede) { o.put("aplicado", false); return o; }
+            ContentResolver cr = c.getContentResolver();
+            guardarOriginalesJuego(c);
+            guardarAnimacionesPrevias(c);
+            boolean anim = ponerAnimaciones(c, 0.0f);
+            float hz = hzMaximos(c);
+            boolean hzOk = false;
+            if (hz >= 50f) {
+                try {
+                    String hzTxt = (hz == Math.round(hz)) ? String.valueOf(Math.round(hz)) : String.valueOf(hz);
+                    Settings.System.putString(cr, "peak_refresh_rate", hzTxt);
+                    Settings.System.putString(cr, "min_refresh_rate", hzTxt);
+                    hzOk = true;
+                } catch (Throwable ignored) { }
+            }
+            boolean blurOk = false;
+            try { Settings.Global.putInt(cr, "disable_window_blurs", 1); blurOk = true; } catch (Throwable ignored) { }
+            boolean enhOk = false;
+            if (esSamsung()) {
+                try { Settings.Global.putInt(cr, "sem_enhanced_cpu_responsiveness", 1); enhOk = true; } catch (Throwable ignored) { }
+            }
+            boolean ahorroOk = false;
+            try { Settings.Global.putInt(cr, "low_power", 0); ahorroOk = true; } catch (Throwable ignored) { }
+            boolean wifiOk = asegurarWifiJuego(c);
+            c.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit().putBoolean("gb_activo", true).apply();
+            o.put("aplicado", true);
+            o.put("animacionesOk", anim);
+            o.put("hzMax", hz);
+            o.put("hzForzado", hzOk);
+            o.put("blurOff", blurOk);
+            o.put("enhanced", enhOk);
+            o.put("ahorroApagado", ahorroOk);
+            o.put("wifiBajaLatencia", wifiOk);
+        } catch (Throwable t) {
+            try { o.put("aplicado", false); o.put("error", String.valueOf(t.getMessage())); } catch (Exception ignored) { }
+        }
+        return o;
+    }
+
+    public static boolean boostJuegoActivo(Context c) {
+        try { return c.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getBoolean("gb_activo", false); }
+        catch (Throwable t) { return false; }
+    }
+
+    /**
+     * "No dejar que se desoptimice": revisa si Android/Samsung deshizo algun ajuste del boost de
+     * juego y, si hace falta, lo vuelve a aplicar. Solo escribe cuando algo cambio.
+     */
+    public static boolean revisarYReaplicarBoostJuego(Context c) {
+        try {
+            if (!boostJuegoActivo(c)) return false;
+            if (!puedeEscribirAjustes(c)) return false;
+            ContentResolver cr = c.getContentResolver();
+            boolean falta = false;
+            for (String k : CLAVES_ANIM) if (leerAnim(cr, k) > 0.01f) { falta = true; break; }
+            float hz = hzMaximos(c);
+            if (hz >= 50f) {
+                float min = leerFloatSistema(cr, "min_refresh_rate", -1f);
+                float peak = leerFloatSistema(cr, "peak_refresh_rate", -1f);
+                if (min + 0.5f < hz || peak + 0.5f < hz) falta = true;
+            }
+            if (leerIntGlobal(cr, "disable_window_blurs", 0) != 1) falta = true;
+            if (esSamsung() && leerIntGlobal(cr, "sem_enhanced_cpu_responsiveness", 0) != 1) falta = true;
+            if (leerIntGlobal(cr, "low_power", 0) != 0) falta = true;
+            if (wifiJuego == null || !wifiJuego.isHeld()) falta = true;
+            if (!falta) return false;
+            JSONObject r = aplicarBoostJuego(c);
+            return r.optBoolean("aplicado", false);
+        } catch (Throwable t) { return false; }
+    }
+
+    /** Estado del boost de juego para la UI (activo y qué sigue aplicado). */
+    public static JSONObject estadoBoostJuego(Context c) {
+        JSONObject o = new JSONObject();
+        try {
+            SharedPreferences sp = c.getSharedPreferences(PREFS, Context.MODE_PRIVATE);
+            ContentResolver cr = c.getContentResolver();
+            boolean activo = sp.getBoolean("gb_activo", false);
+            boolean puede = puedeEscribirAjustes(c);
+            float hz = hzMaximos(c);
+            o.put("activo", activo);
+            o.put("puede", puede);
+            o.put("hzMax", hz);
+            o.put("samsung", esSamsung());
+            o.put("juego", sp.getString("gb_juego", ""));
+            o.put("hzActual", hzActual(c));
+            if (activo && puede) {
+                boolean animOk = true;
+                for (String k : CLAVES_ANIM) if (leerAnim(cr, k) > 0.01f) { animOk = false; break; }
+                o.put("animacionesOk", animOk);
+                o.put("hzForzado", hz >= 50f
+                        && leerFloatSistema(cr, "min_refresh_rate", -1f) + 0.5f >= hz
+                        && leerFloatSistema(cr, "peak_refresh_rate", -1f) + 0.5f >= hz);
+                o.put("blurOff", leerIntGlobal(cr, "disable_window_blurs", 0) == 1);
+                o.put("enhanced", esSamsung() && leerIntGlobal(cr, "sem_enhanced_cpu_responsiveness", 0) == 1);
+                o.put("ahorroApagado", leerIntGlobal(cr, "low_power", 1) == 0);
+                o.put("wifiBajaLatencia", wifiJuego != null && wifiJuego.isHeld());
+            }
+        } catch (Throwable e) {
+            try { o.put("error", String.valueOf(e.getMessage())); } catch (Exception ignored) { }
+        }
+        return o;
+    }
+
+    /** Restaura TODO lo que toco el boost de juego (animaciones, Hz, blur, procesador, ahorro, Wi-Fi). */
+    public static JSONObject restaurarBoostJuego(Context c) {
+        JSONObject o = new JSONObject();
+        try {
+            SharedPreferences sp = c.getSharedPreferences(PREFS, Context.MODE_PRIVATE);
+            ContentResolver cr = c.getContentResolver();
+            boolean puede = puedeEscribirAjustes(c);
+            // Solo restauramos animaciones si habia un respaldo guardado: asi llamar dos veces
+            // "Quitar boost" no pisa las animaciones originales con 1.0.
+            boolean anim = sp.getBoolean("anim_guardadas", false) ? restaurarAnimaciones(c) : true;
+            boolean restaurado = false;
+            if (puede && sp.getBoolean("gb_guardado", false)) {
+                for (String k : CLAVES_JUEGO_SYSTEM) restaurarClave(cr, true, k, sp.getString("gb_sys_" + k, null));
+                for (String k : CLAVES_JUEGO_GLOBAL) restaurarClave(cr, false, k, sp.getString("gb_glob_" + k, null));
+                sp.edit().putBoolean("gb_guardado", false).apply();
+                restaurado = true;
+            }
+            soltarWifiJuego();
+            sp.edit().putBoolean("gb_activo", false).remove("gb_juego").apply();
+            o.put("ok", anim || restaurado);
+            o.put("ajustesRestaurados", restaurado);
+            o.put("animaciones", Math.round(leerAnim(cr, CLAVES_ANIM[0]) * 100) / 100.0);
+        } catch (Throwable t) {
+            try { o.put("ok", false); o.put("error", String.valueOf(t.getMessage())); } catch (Exception ignored) { }
+        }
+        return o;
     }
 
     // ------------------------------------------------------------------ Ahorro de bateria (rendimiento)
@@ -494,8 +744,17 @@ public final class BoostUtil {
      * - Guarda las animaciones actuales y las pone en 0 si hay WRITE_SECURE_SETTINGS.
      * - Limpia la cache propia de MACRA y suelta memoria de su propio proceso.
      * - Mide tiempo real, RAM liberada y RAM Plus (ZRAM/swap) usada.
+     *
+     * v2.4.3: ademas aplica el boost de JUEGO real (refresco maximo, sin desenfoques, CPU al
+     * maximo en Samsung, ahorro apagado, animaciones 0 y Wi-Fi de baja latencia) y arranca
+     * BoostJuegoService para que se mantenga aplicado hasta que el usuario lo quite.
+     * boost(ctx, false) es el camino del Vigilante: no enciende el boost de juego solo.
      */
     public static JSONObject boost(Context ctx) {
+        return boost(ctx, true);
+    }
+
+    public static JSONObject boost(Context ctx, boolean conJuego) {
         JSONObject o = new JSONObject();
         long t0 = SystemClock.elapsedRealtime();
         try {
@@ -530,12 +789,44 @@ public final class BoostUtil {
                     }
                 } catch (Throwable ignored) { }
             }
-            // Animaciones: respaldo de las que tenias y luego 0.
-            boolean anim = false;
-            try {
-                guardarAnimacionesPrevias(c);
-                anim = ponerAnimaciones(c, 0.0f);
-            } catch (Throwable ignored) { }
+            // Boost de JUEGO v2.4.3: refresco maximo, procesador al maximo (Samsung), sin
+            // desenfoques, ahorro de bateria apagado, animaciones en 0 y Wi-Fi de baja latencia.
+            // (Antes solo apagaba animaciones; el resto era cerrar apps de fondo.)
+            JSONObject juego;
+            boolean anim;
+            String nomJuego = "";
+            if (conJuego) {
+                juego = aplicarBoostJuego(c);
+                anim = juego.optBoolean("animacionesOk", false);
+                nomJuego = (frente != null && frente.length() > 0 && !frente.equals(c.getPackageName()))
+                        ? nombrePaquete(c, frente) : "";
+                if (nomJuego.length() > 0) {
+                    try {
+                        c.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit()
+                                .putString("gb_juego", nomJuego).apply();
+                    } catch (Throwable ignored) { }
+                }
+                // "Que no se desoptimice": BoostJuegoService mantiene aplicado el boost de juego.
+                if (juego.optBoolean("aplicado", false)) BoostJuegoService.iniciar(c);
+            } else {
+                // Camino del Vigilante: NO enciende el boost de juego por su cuenta; solo lo
+                // mantiene si el usuario lo dejo activo. Si no, solo animaciones (como antes).
+                if (boostJuegoActivo(c)) {
+                    revisarYReaplicarBoostJuego(c);
+                    juego = estadoBoostJuego(c);
+                    juego.put("aplicado", juego.optBoolean("activo", false));
+                    nomJuego = juego.optString("juego", "");
+                    anim = juego.optBoolean("animacionesOk", false);
+                } else {
+                    juego = new JSONObject();
+                    boolean animOk = false;
+                    try {
+                        guardarAnimacionesPrevias(c);
+                        animOk = ponerAnimaciones(c, 0.0f);
+                    } catch (Throwable ignored) { }
+                    anim = animOk;
+                }
+            }
             long cache = borrarCache(c);
             // Soltar lo que MACRA tiene en su propio proceso.
             try { System.gc(); } catch (Throwable ignored) { }
@@ -557,6 +848,14 @@ public final class BoostUtil {
             o.put("swapDespuesMb", Math.round(swapDespKb / 1024.0));
             o.put("animacionesOk", anim);
             o.put("animacionesPrevias", anim);
+            o.put("juegoOptimizado", juego.optBoolean("aplicado", false));
+            o.put("hzMax", juego.optDouble("hzMax", 0));
+            o.put("hzForzado", juego.optBoolean("hzForzado", false));
+            o.put("blurOff", juego.optBoolean("blurOff", false));
+            o.put("enhanced", juego.optBoolean("enhanced", false));
+            o.put("ahorroApagado", juego.optBoolean("ahorroApagado", false));
+            o.put("wifiBajaLatencia", juego.optBoolean("wifiBajaLatencia", false));
+            o.put("juegoObjetivo", nomJuego);
             o.put("cacheMb", Math.round(cache / 1048576.0 * 10) / 10.0);
             o.put("escrituraOk", anim || puedeEscribirAjustes(c));
             o.put("appProtegida", nombrePaquete(c, frente));

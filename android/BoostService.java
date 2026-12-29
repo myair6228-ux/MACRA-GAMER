@@ -31,6 +31,8 @@ import java.util.List;
  *   - le pide a Android cerrar los procesos en segundo plano de las apps de usuario
  *     (killBackgroundProcesses; no requiere root, Android decide cuales cierra de verdad)
  *   - mantiene las animaciones del sistema en 0 (si tiene WRITE_SECURE_SETTINGS)
+ *   - si el usuario tiene activo el boost de JUEGO (v2.4.3), lo re-aplica si Android lo revirtio
+ *     (nunca lo enciende por su cuenta; para eso esta "HYPER BOOST")
  *   - limpia la cache propia de MACRA
  *
  * Es ligero: NO usa accesibilidad, NO usa root, NO mantiene un bucle despierto todo el rato
@@ -150,14 +152,18 @@ public class BoostService extends Service {
     // ------------------------------------------------------------------ ciclo
 
     private void ejecutarCiclo() {
-        JSONObject r = BoostUtil.boost(this);
+        // v2.4.3: el Vigilante no enciende el boost de juego por su cuenta; si el usuario lo
+        // tiene activo, solo lo mantiene aplicado (no deja que se desoptimice).
+        JSONObject r = BoostUtil.boost(this, false);
         int cerradas = r.optInt("appsCerradas", 0);
         boolean animOk = r.optBoolean("animacionesOk", false);
+        boolean juegoOk = r.optBoolean("juegoOptimizado", false);
         long cacheMb = Math.round(r.optDouble("cacheMb", 0));
 
         try {
             NotificationManager nm = (NotificationManager) getSystemService(NOTIFICATION_SERVICE);
             String txt = "Cerró " + cerradas + " apps en 2º plano"
+                    + (juegoOk ? " · boost de juego mantenido" : "")
                     + (animOk ? " · animaciones en 0" : "")
                     + (cacheMb > 0 ? " · caché " + cacheMb + " MB" : "")
                     + " · hace un momento";

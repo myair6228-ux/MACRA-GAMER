@@ -403,6 +403,8 @@ public class MainActivity extends Activity {
                 o.put("escrituraOk", puedeEscribirAjustes());
                 o.put("animaciones", Math.round(escalaAnimacion(0) * 100) / 100.0);
                 o.put("permisoUso", tienePermisoUso());
+                // v2.4.3: estado real del boost de juego (refresco, blur, CPU, ahorro, Wi-Fi).
+                o.put("juego", BoostUtil.estadoBoostJuego(MainActivity.this));
             } catch (Throwable e) {
                 try { o.put("error", e.getMessage()); } catch (Exception ignored) { }
             }
@@ -435,6 +437,20 @@ public class MainActivity extends Activity {
                 o.put("animaciones", Math.round(escalaAnimacion(0) * 100) / 100.0);
             } catch (Throwable e) {
                 try { o.put("error", String.valueOf(e.getMessage())); } catch (Exception ignored) { }
+            }
+            return o.toString();
+        }
+
+        /** v2.4.3: quita el boost de juego, restaura TODO lo que toco y detiene su servicio. */
+        @JavascriptInterface
+        public String quitarBoostJuego() {
+            JSONObject o = new JSONObject();
+            try {
+                o = BoostUtil.restaurarBoostJuego(MainActivity.this);
+                try { BoostJuegoService.detener(MainActivity.this); } catch (Throwable ignored) { }
+            } catch (Throwable e) {
+                try { o.put("ok", false); o.put("error", String.valueOf(e.getMessage())); }
+                catch (Exception ignored) { }
             }
             return o.toString();
         }

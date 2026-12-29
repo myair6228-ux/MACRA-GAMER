@@ -674,7 +674,7 @@
     boost(){
       if(!nat || S.ocupado) return;
       S.ocupado = true;
-      toast("⚡ Boosteando… cerrando apps en segundo plano");
+      toast("⚡ Boosteando… optimizando tu juego y cerrando apps en segundo plano");
       setTimeout(()=>{
         try{
           const r = JSON.parse(nat.boost());
@@ -682,7 +682,13 @@
           cargarEstado(false);
           S.ocupado = false;
           pintar();
-          toast(r.error ? ("No se pudo: " + r.error) : ("⚡ Boost listo: " + r.appsCerradas + " apps en 2º plano" + (r.animacionesOk?" · animaciones en 0":"") + (r.liberadoMb>0 ? (" · " + r.liberadoMb + " MB libres") : "")));
+          let tj = "";
+          if(r.juegoOptimizado){
+            tj = " · JUEGO: " + (r.hzForzado ? Math.round(r.hzMax) + " Hz fijos" : "optimizado")
+               + (r.enhanced ? " · CPU máx" : "") + (r.blurOff ? " · sin blur" : "")
+               + (r.wifiBajaLatencia ? " · Wi-Fi baja latencia" : "") + " (se mantiene activo)";
+          }
+          toast(r.error ? ("No se pudo: " + r.error) : ("⚡ Boost listo: " + r.appsCerradas + " apps en 2º plano" + (r.animacionesOk?" · animaciones en 0":"") + (r.liberadoMb>0 ? (" · " + r.liberadoMb + " MB libres") : "") + tj));
         }catch(e){ S.ocupado=false; toast("Error en boost: " + e); }
       }, 120);
     },
@@ -709,6 +715,17 @@
         S.estadoBooster = JSON.parse(nat.estadoBooster());
         pintar();
         toast(r.ok ? "♻️ Animaciones restauradas a como estaban antes del boost" : "No tengo permiso para cambiar animaciones (conecta por USB y concede WRITE_SECURE_SETTINGS)");
+      }catch(e){ toast("Error: " + e); }
+    },
+
+    quitarBoostJuego(){
+      if(!nat || !nat.quitarBoostJuego) return;
+      try{
+        const r = JSON.parse(nat.quitarBoostJuego());
+        try{ S.estadoBooster = JSON.parse(nat.estadoBooster()); }catch(e){}
+        cargarEstado(false);
+        pintar();
+        toast(r && r.ok ? "♻️ Boost de juego quitado: refresco, animaciones, ahorro y demás quedaron como estaban" : "No se pudo restaurar todo (revisa el permiso WRITE_SECURE_SETTINGS)");
       }catch(e){ toast("Error: " + e); }
     },
 
@@ -1253,7 +1270,7 @@
 
     const hero = `
     <div class="hero ghero">
-      <div class="tag">🎮 MACRA GAMER · COMMAND CENTER · v2.4.2</div>
+      <div class="tag">🎮 MACRA GAMER · COMMAND CENTER · v2.4.3</div>
       <div class="htitle">Tu cel en <span>modo gamer</span>, sin cuentas ni suscripción</div>
       <div class="rings">
         <div class="ring" style="--v:${bat}%; --c:#36e08a"><div class="rc"><b>${e.bateriaPct>=0?e.bateriaPct+"%":"—"}</b><small>Batería${temp>0?" · "+temp+"°C":""}</small></div></div>
@@ -1283,7 +1300,7 @@
           <div class="gringInfo">
             <b>${esc(sel.nombre)}</b>
             <small>${fmtMB(mb(sel.bytes))} · ${gc.foco ? "Foco ✓" : "Foco ○"} · ${gc.panel ? "Panel ✓" : "Panel ○"}</small>
-            <div class="gsteps"><i>✓</i> Liberar RAM y cerrar apps de fondo<br><i>✓</i> Animaciones en 0 y caché MACRA limpia<br><i>✓</i> Abrir el juego con el panel flotante listo</div>
+            <div class="gsteps"><i>✓</i> Boost de juego: refresco máx., sin desenfoques, CPU al máximo (se mantiene)<br><i>✓</i> Liberar RAM y cerrar apps de fondo<br><i>✓</i> Animaciones en 0 y caché MACRA limpia<br><i>✓</i> Abrir el juego con el panel flotante listo</div>
           </div>
         </div>`
       : `<div class="empty" style="text-align:center">Elige un juego de la lista para optimizarlo</div>`;
@@ -1300,7 +1317,7 @@
         <button class="btn red" style="flex:1.4" onclick="MacraAcciones.optimizarJugar()" ${(!sel||S.ocupado)?"disabled":""}>⚡ OPTIMIZAR Y JUGAR</button>
         <button class="btn ghost" style="flex:1" onclick="MacraAcciones.optimizarAhora()" ${S.ocupado?"disabled":""}>🚀 Solo optimizar</button>
       </div>
-      <div class="fine" style="margin-top:8px">Elegiste <b>${esc(nombreSel)}</b>. Un toque: <b>Hyper Boost</b> (cierra apps de fondo sin tocar tu juego, limpia la caché de MACRA y deja animaciones en 0), activa <b>No molestar</b> si lo marcaste y abre tu juego. Si marcaste el panel flotante y no está encendido, lo enciende (necesita «Aparecer sobre otras apps»). Como el Cockpit de Hypra, pero gratis, sin registro y sin Hypra Pro.</div>
+      <div class="fine" style="margin-top:8px">Elegiste <b>${esc(nombreSel)}</b>. Un toque: <b>Hyper Boost</b> aplica el <b>boost de juego real</b> y lo mantiene fijo (refresco máximo, sin desenfoques, CPU al máximo en Samsung, ahorro apagado, animaciones en 0 y Wi-Fi de baja latencia; se re-aplica cada 8 s hasta que lo quites), cierra apps de fondo sin tocar tu juego, limpia la caché de MACRA, activa <b>No molestar</b> si lo marcaste y abre tu juego. Si marcaste el panel flotante y no está encendido, lo enciende (necesita «Aparecer sobre otras apps»). Como el Cockpit de Hypra, pero gratis, sin registro y sin Hypra Pro.</div>
     </div>
 
     <div class="card">
@@ -1363,15 +1380,16 @@
     <div class="card">
       <h3>🆚 Hypra – For Gamers vs MACRA Gamer</h3>
       <table class="tabla">
-        <tr><th>Hypra – For Gamers</th><th>En MACRA GAMER v2.4.2</th></tr>
+        <tr><th>Hypra – For Gamers</th><th>En MACRA GAMER v2.4.3</th></tr>
         <tr><td>Cuenta + suscripción <b>Hypra Pro</b></td><td class="peso">Gratis, sin cuenta, sin anuncios y sin pagos</td></tr>
         <tr><td>Hyper Mode: panel flotante de stats</td><td><b>HYPER MODE</b> a la izquierda: juego elegido, LIVE/REC, medidor de temperatura, minigráfica, bloques SESIÓN / BATERÍA / REFRESCO, RAM, RAM Plus y ahorro</td></tr>
         <tr><td>Commands in-game (botones + sliders)</td><td><b>COMMANDS</b> a la derecha (en horizontal): contador de activas + Boost, Mira, Foco, Ahorro (toca 2 veces para confirmar), <b>Grabar</b>, <b>Filtro</b>, <b>Pantalla</b>, <b>Estado</b>, Entrenar, Sensi y sliders de tamaño/opacidad de mira e intensidad de filtro; «Cerrar sesión» rojo</td></tr>
         <tr><td>Seleccionar juego y optimizar</td><td><b>Selector con el icono real</b> de cada juego instalado + pantalla de optimización con anillo de progreso y checks (incluye los Hz detectados) antes de abrir el juego</td></tr>
+        <tr><td>Optimizar el juego (no solo la RAM)</td><td><b>Boost de juego real v2.4.3:</b> fija el refresco de la pantalla a su máximo (90 Hz en el A07), apaga desenfoques, pone el <b>procesador al máximo</b> (Samsung: <code>sem_enhanced_cpu_responsiveness</code>), apaga el ahorro de batería, animaciones en 0 y sujeta <b>Wi-Fi de baja latencia</b>; un servicio propio lo <b>vuelve a aplicar cada 8 s</b> si Android lo revierte y <b>restaura todo</b> al quitarlo. Bajar resolución/FPS por app o compilar el juego sí requiere ADB (MACRA PC por USB)</td></tr>
         <tr><td>Focus / bloquear notificaciones</td><td><b>No molestar</b> real (API de Android); al quitarlo deja tu filtro como estaba</td></tr>
         <tr><td>Crosshair Studio (miras)</td><td>Mira flotante: <b>6 formas, 6 colores, tamaño y opacidad</b> (no recibe toques)</td></tr>
         <tr><td>Warm-ups y entrenamiento</td><td><b>Warm-up MACRA</b> con juego de reflejos y rutinas de mano; entreno EN VIVO y sensi 0–200%</td></tr>
-        <tr><td>Display / Pantalla</td><td>Muestra los <b>Hz reales</b> y abre los ajustes de pantalla del cel (no fuerza 120 Hz: eso depende del panel y del juego)</td></tr>
+        <tr><td>Display / Pantalla</td><td>Muestra los <b>Hz reales</b> y abre los ajustes de pantalla del cel; con el <b>Boost de juego</b> activo fija el refresco al máximo de tu panel (90 Hz en el A07) y lo restaura al quitarlo. No inventa 120 Hz si el panel no los tiene</td></tr>
         <tr><td>Record / Grabar</td><td><b>Grabador propio</b> con permiso de Android (MediaProjection): video H.264 en <code>Movies/MACRA</code>, se detiene desde el panel o la notificación. Sin audio</td></tr>
         <tr><td>Filter / Filtro</td><td><b>Capa cálida regulable</b> (slider 0–45 %) para el cansancio visual; no recibe toques. No es un filtro GPU</td></tr>
         <tr><td>Status / Estado</td><td>Abre MACRA en <b>Inicio</b> con RAM, almacenamiento, batería y temperatura en vivo</td></tr>
@@ -1559,6 +1577,36 @@
     const f = S.foco || {};
     const focoListo = !!f.policy;
     const focoOn = !!f.activo;
+    // ---- Boost de juego real (v2.4.3): estado leido del telefono, sin inventar nada ----
+    const j = eb.juego || {};
+    const jActivo = !!j.activo;
+    const jPerm = j.puede !== false;
+    const hzMax = Number(j.hzMax||0), hzAct = Number(j.hzActual||0);
+    const fmtHz = (v)=> v>0 ? ((Math.round(v)===v ? Math.round(v) : v) + " Hz") : "—";
+    const hzMaxTxt = fmtHz(hzMax), hzActTxt = fmtHz(hzAct);
+    const cardJuego = `<div class="card" style="border-color:${jActivo?'#1f4d3a':'var(--line)'}">
+      <h3>🎮 Boost de juego real ${jActivo ? '· <span style="color:#39ff88">ACTIVO</span>' : '· apagado'}</h3>
+      <div class="vig ${jActivo?'on':''}">
+        <div class="vig-top">
+          <div class="vig-dot"></div>
+          <div class="info">
+            <div class="name">${jActivo ? ('⚡ Optimizando ' + (j.juego ? esc(j.juego) : 'tu juego') + ' · se mantiene aplicado') : 'Se activa con ⚡ HYPER BOOST (o Boost + Jugar)'}</div>
+            <div class="meta">${jActivo ? 'Un servicio propio revisa cada 8 s y lo vuelve a aplicar si Android/Samsung lo revierte; no se quita solo' : 'Refresco máximo, sin desenfoques, procesador al máximo, ahorro apagado, animaciones en 0 y Wi-Fi de baja latencia'}</div>
+          </div>
+          ${jActivo ? `<button class="vig-btn off" onclick="MacraAcciones.quitarBoostJuego()">Quitar</button>` : ``}
+        </div>
+        <div class="vig-extra">
+          <b>Refresco de pantalla:</b> ${jActivo ? (j.hzForzado ? 'fijado al máximo ' + hzMaxTxt + (hzAct>0 ? ' · pantalla ahora: ' + hzActTxt : '') : 'no quedó fijado ⚠️') : ('máximo de tu panel: ' + hzMaxTxt + ' · ahora ' + hzActTxt)}<br>
+          <b>Procesador al máximo (Samsung):</b> ${j.samsung ? (jActivo ? (j.enhanced ? 'aplicado ✅' : 'no aplicado ⚠️') : 'se aplica al activar') : 'solo en Samsung'}<br>
+          <b>Desenfoques / animaciones:</b> ${jActivo ? ((j.blurOff ? 'desenfoques apagados ✅' : 'desenfoques activos ⚠️') + ' · ' + (j.animacionesOk ? 'animaciones en 0 ✅' : 'animaciones normales ⚠️')) : 'se apagan al activar'}<br>
+          <b>Ahorro de batería:</b> ${jActivo ? (j.ahorroApagado ? 'apagado ✅' : 'sigue activo ⚠️') : 'se apaga al activar'}<br>
+          <b>Wi-Fi de baja latencia:</b> ${jActivo ? (j.wifiBajaLatencia ? 'sujeto ✅' : 'no disponible ⚠️') : 'se sujeta al activar'}
+        </div>
+      </div>
+      <div class="fine">${jPerm
+        ? 'Al quitarlo se restaura TODO como estaba: refresco, animaciones, desenfoques, procesador, ahorro y Wi-Fi. Lo que NO hace la app sola (bajar la resolución interna o forzar FPS por juego, compilar el juego o el modo rendimiento del Game Booster) necesita ADB: está en “Turbo de juego” abajo con MACRA PC por USB.'
+        : 'Para cambiar refresco, desenfoques, procesador, ahorro y animaciones falta <b>WRITE_SECURE_SETTINGS</b>: conecta el cel a la PC por USB una vez y usa <b>MACRA PC → Boost Android → Instalar APK por USB</b> (o <code>adb shell pm grant com.macra.mobile android.permission.WRITE_SECURE_SETTINGS</code>). Sin eso el boost solo cierra apps de fondo, limpia caché y abre el juego.'}</div>
+    </div>`;
     const cardFoco = `<div class="card">
       <h3>🎯 Foco antes de jugar · bloquear notificaciones (No molestar)</h3>
       <div class="vig ${focoOn ? "on" : ""}">
@@ -1594,18 +1642,22 @@
         <div class="t"><div class="ti">🧹</div><div class="tt">Apps 2º plano</div><div class="ts">solo las de fondo</div></div>
         <div class="t ok"><div class="ti">🚀</div><div class="tt">Caché MACRA</div><div class="ts">se limpia</div></div>
       </div>
-      <div class="fine" style="margin-top:10px;text-align:center">Un tap: detecta tu juego/app en primer plano y <b>no la toca</b>; solo les pide cerrarse a las apps de usuario que de verdad están en 2º plano, limpia la caché de MACRA, suelta memoria y apaga las animaciones guardando antes las tuyas para restaurarlas tal cual. ${e && e.swapUsadoMb ? "RAM Plus en uso ahora: <b>" + e.swapUsadoMb + " MB</b>." : ""}</div>
+      <div class="fine" style="margin-top:10px;text-align:center">Un tap aplica el <b>Boost de juego real</b> (refresco máximo, procesador al máximo en Samsung, sin desenfoques, ahorro apagado, animaciones en 0 y Wi-Fi de baja latencia), lo deja <b>fijo</b> aunque Android intente revertirlo y, como complemento, detecta tu juego/app en primer plano y <b>no la toca</b>; solo les pide cerrarse a las apps de usuario que de verdad están en 2º plano, limpia la caché de MACRA y suelta memoria. Todo se restaura con “Quitar boost de juego”. ${e && e.swapUsadoMb ? "RAM Plus en uso ahora: <b>" + e.swapUsadoMb + " MB</b>." : ""}</div>
       <div class="row">
         <button class="btn ghost" onclick="MacraAcciones.restaurarAnim()">♻️ Restaurar animaciones</button>
         <button class="btn ghost" onclick="MacraAcciones.boost()">🔁 Re-boost</button>
       </div>
+      ${ jActivo ? `<div class="row"><button class="btn" style="border-color:#ff3b6b;color:#ff8fa3" onclick="MacraAcciones.quitarBoostJuego()">🛑 Quitar boost de juego y restaurar todo</button></div>` : `` }
       <div class="state">
+        Boost de juego: <b>${jActivo ? "ACTIVO (se mantiene fijo) ✅" : "apagado"}</b> ·
         Animaciones: <b>${anim===null?"—":(animOff?"apagadas ✅":"normales ("+anim+")")}</b> ·
         Ajustes del sistema: <b>${escritura?"con permiso ✅":"sin permiso"}</b> ·
         Foco: <b>${focoOn ? "No molestar ✅" : "normal"}</b>
-        ${ !escritura ? `<br><span style="color:#fde68a">Para que el boost apague animaciones: conecta el cel a la PC por USB una vez y corre <code>adb shell pm grant com.macra.mobile android.permission.WRITE_SECURE_SETTINGS</code>. Mientras tanto el boost sí cierra apps y limpia caché.</span>` : `` }
+        ${ !escritura ? `<br><span style="color:#fde68a">Para que el boost apague animaciones y optimice el juego: conecta el cel a la PC por USB una vez y corre <code>adb shell pm grant com.macra.mobile android.permission.WRITE_SECURE_SETTINGS</code>. Mientras tanto el boost sí cierra apps y limpia caché.</span>` : `` }
       </div>
     </div>
+
+    ${cardJuego}
 
     ${cardFoco}
 
@@ -1617,10 +1669,13 @@
         <div class="box"><div class="k">RAM libre</div><div class="v">${r.ramLibreAntesMb!=null ? r.ramLibreAntesMb + " → " : ""}${r.ramLibreMb} MB</div></div>
         <div class="box"><div class="k">Apps en 2º plano (pedí cerrar)</div><div class="v">${r.appsCerradas}</div></div>
         <div class="box"><div class="k">Animaciones</div><div class="v ${r.animacionesOk?'good':'warn'}">${r.animacionesOk?"apagadas":"sin permiso"}</div></div>
+        <div class="box"><div class="k">Boost de juego</div><div class="v ${r.juegoOptimizado?'good':'warn'}">${r.juegoOptimizado?"ACTIVO":"sin permiso"}</div></div>
+        ${r.hzForzado ? `<div class="box"><div class="k">Refresco fijado</div><div class="v good">${Math.round(r.hzMax)} Hz</div></div>` : ``}
         <div class="box"><div class="k">Caché MACRA</div><div class="v">${r.cacheMb} MB</div></div>
         ${r.swapAntesMb!=null ? `<div class="box"><div class="k">RAM Plus (swap) en uso</div><div class="v">${r.swapAntesMb} → ${r.swapDespuesMb} MB</div></div>` : ``}
         <div class="box"><div class="k">Tiempo del boost</div><div class="v">${r.ms!=null ? (r.ms/1000).toFixed(1) + " s" : "—"}</div></div>
       </div>
+      ${ r.juegoOptimizado ? `<div class="fine"><b>Juego optimizado y fijado:</b> ${[r.hzForzado ? Math.round(r.hzMax)+" Hz fijos" : "", r.enhanced?"procesador al máximo":"", r.blurOff?"sin desenfoques":"", r.ahorroApagado?"ahorro apagado":"", r.wifiBajaLatencia?"Wi-Fi baja latencia":""].filter(Boolean).join(" · ")}${r.juegoObjetivo? " · objetivo: <b>"+esc(r.juegoObjetivo)+"</b>":""}. Se mantiene aplicado hasta que toques “Quitar boost de juego”.</div>` : `` }
       <div class="fine">${ r.appProtegida ? `Tu juego/app en primer plano fue <b>${esc(r.appProtegida)}</b>: no se tocó. ` : (r.deteccion==="procesos" ? "Sin permiso de uso: protección por procesos visibles, lanzador y teclado. " : "") }Apps revisadas: ${r.appsRevisadas||0} de usuario; ${r.appsProtegidas||0} protegidas (tu app visible, MACRA, lanzador/teclado); ${r.appsSistema||0} del sistema saltadas. Si tu cel tiene permiso de escritura de ajustes, tus animaciones quedaron guardadas para que “Restaurar animaciones” las deje como estaban.</div>
       <div class="fine">Android no deja que una app fuerce a otra a cerrarse por completo (eso solo con root o ADB): le pedimos al sistema que cierre las de segundo plano y muchas veces no libera RAM al instante. Para cierre forzado real conecta el cel a la PC por USB y usa el botón <b>“Boost Android”</b> de MACRA PC (el .exe): ahí sí se cierran de golpe.</div>
     </div>` : `` }
@@ -1628,13 +1683,14 @@
     <div class="card">
       <h3>Juegos instalados</h3>
       ${juegosHtml}
-      <div class="fine">“Boost” cierra apps en 2º plano, apaga animaciones y luego abre el juego.</div>
+      <div class="fine">“Boost” aplica el boost de juego real (se mantiene fijo aunque Android intente revertirlo), cierra apps en 2º plano y luego abre el juego.</div>
     </div>
 
     <div class="card">
       <h3>⚡ Turbo de juego (con la PC por USB/Wi-Fi ADB)</h3>
+      <div class="tip"><b>Lo que la app ya hace sola (v2.4.3):</b> con el Boost de juego activo fija el refresco máximo del panel, apaga desenfoques, pone el procesador al máximo en Samsung, apaga el ahorro de batería, animaciones en 0 y sujeta Wi-Fi de baja latencia; lo re-aplica cada 8 s y lo restaura al quitarlo. Sin root/ADB, MACRA <b>no puede</b> bajar la resolución interna del juego, forzar FPS por app ni compilar el juego: Android solo deja eso por ADB.</div>
       <div class="tip"><b>Si el juego sigue lagueando:</b> abre el juego, conecta el cel a la PC y en <b>MACRA PC → Boost Android</b> toca <b>“⚡ Boost Android + turbo juego”</b>.</div>
-      <div class="tip">Eso hace cosas que la app sola no puede: cierra apps de golpe (<code>force-stop</code>), mata procesos en caché (<code>am kill-all</code>), limpia caché y le pide al Game Booster de Samsung <b>bajar la resolución interna del juego</b> (0.65x) y <b>forzar 60 FPS</b>. Se quita con <b>Restaurar juego</b>.</div>
+      <div class="tip">Eso hace lo que la app sola no puede: cierra apps de golpe (<code>force-stop</code>), mata procesos en caché (<code>am kill-all</code>), limpia caché y le pide al Game Booster de Samsung <b>bajar la resolución interna del juego</b> (0.65x) y <b>forzar 60 FPS</b>. Se quita con <b>Restaurar juego</b>.</div>
       <div class="tip"><b>Lo que medimos en un Galaxy A07 con Free Fire Max</b> (con el cel espejado a la PC, que gasta algo de CPU; sin espejo no se midió): sin turbo 25–38 FPS y 82–98% de frames con tirón; con turbo 0.7x, 38–43 FPS y 39–50% de tirones; con turbo 0.65x en entrenamiento, 59–60 FPS y 0–1.6% de tirones (frame típico 16.6 ms). Son 3 muestras de ~1–2 s cada una, no una garantía para todos los celulares.</div>
       <div class="tip"><b>Además, fuera de la app:</b> en <b>Cuidado del dispositivo → Memoria → RAM Plus</b> ponlo en <b>Desactivado</b> (el A07 de prueba estaba usando 2.8 GB de memoria virtual, eso da tirones); en <b>Game Booster</b> elige <b>Prioridad de rendimiento</b>; y libera almacenamiento (estaba al 95%).</div>
       <div class="fine">Estos ajustes de RAM Plus y Game Booster se hacen en los ajustes de Samsung; MACRA no los cambia solo para no mover cosas de tu celular sin que lo pidas.</div>
@@ -1662,7 +1718,7 @@
     return `
     <div class="card"><h3>Booster: cómo sacarle jugo</h3>
       <div class="tip"><b>1. Enciende el vigilante:</b> en Inicio o Booster toca <b>Activar</b> en “Vigilante en 2º plano”. MACRA cuida la RAM cada 30 s sin que abras la app, y si reinicias el cel se reactiva solo. En tu A07 ya tiene todos los permisos (notificaciones, uso y batería sin restricción), así que cuando está activo no muestra avisos de permisos. Si lo instalas en otro cel desde la PC, <b>Instalar APK por USB</b> los concede solos.</div>
-      <div class="tip"><b>2. Antes de jugar:</b> pestaña <b>🚀 Booster</b> → “Boost + Jugar” en tu juego, o “⚡ HYPER BOOST” y luego abres el juego. Eso detecta la app/juego en primer plano, le pide cerrar solo a las apps de usuario que de verdad están en segundo plano (no toca tu juego ni la app que estás usando), guarda tus animaciones y las deja en 0, limpia la caché de MACRA y te mide la RAM y la RAM Plus antes/después. Opcional: activa <b>🎯 Foco</b> (No molestar) antes de jugar; se quita con un toque y deja tu filtro como estaba.</div>
+      <div class="tip"><b>2. Antes de jugar:</b> pestaña <b>🚀 Booster</b> → <b>“Boost + Jugar”</b> en tu juego, o <b>“⚡ HYPER BOOST”</b> y luego abres el juego. Eso aplica el <b>Boost de juego real (v2.4.3)</b>: fija el refresco de la pantalla a su máximo (90 Hz en el A07), apaga desenfoques, pone el procesador al máximo en Samsung, apaga el ahorro de batería, deja las animaciones en 0 y sujeta Wi-Fi de baja latencia. Un servicio propio (notificación fija) lo <b>vuelve a aplicar cada 8 s</b> si Android/Samsung lo revierte, así <b>no se desoptimiza</b> mientras juegas. Como complemento, detecta tu juego en primer plano y no lo toca: solo les pide cerrarse a las apps de usuario que de verdad están en segundo plano y limpia la caché de MACRA. Cuando termines, toca <b>“🛑 Quitar boost de juego y restaurar todo”</b> (o “Quitar boost” en la notificación) y todo queda como estaba: refresco, animaciones, ahorro, etc. Opcional: activa <b>🎯 Foco</b> (No molestar) antes de jugar; se quita con un toque y deja tu filtro como estaba. <b>No hace:</b> bajar la resolución interna ni forzar FPS por app (eso solo por ADB con MACRA PC); MACRA no inventa FPS.</div>
       <div class="tip"><b>2b. Sensi y botón según tu celular:</b> en <b>🎚️ Pro</b>, MACRA lee las pulgadas, el refresco (Hz) y el ancho real en dp de tu pantalla: con eso multiplica la base de cada juego (escala 0–200%, sin Francotirador ni Mira libre) y calcula el tamaño recomendado del botón de disparo. Luego lo afina con lo que entrenas. Son valores para copiarlos a mano en el juego.</div>
       <div class="tip"><b>2c. 🎲 Sensi y botón aleatorios (nuevo en v2.0.0):</b> en <b>Pro → “🎲 Generar sensi y botón aleatorios”</b> MACRA arma una variante al azar para <b>cualquier celular</b>: usa las pulgadas, Hz y ancho reales de tu pantalla para variar la sensibilidad de cada juego (±5%) y el tamaño del botón de disparo (entre 42% y 68%, cerca del recomendado para tu pantalla). En <b>Free Fire</b> parte de la receta de la nueva actualización del TikTok de <b>@jonaxx.tiii</b>: <b>General 170 · Mira de Punto Rojo 80 · Mira 2x 191 · Mira 4x 179</b> (Mira Francotirador y Botón de Cámara 360° en 0; “las otras miras no sirven”) y la ajusta a tu pantalla. Cada toque da otra combinación; “Volver a la base de mi dispositivo” quita el azar. Se ve igual en el panel flotante (pestaña de sensibilidad) y el tamaño aleatorio se usa en el entrenamiento.</div>
       <div class="tip"><b>3. Quita lo que no usas:</b> en Apps filtra “Sin usar +30 días” y desinstala lo que ya no ocupas. Eso libera almacenamiento y evita que apps viejas se actualicen o corran en segundo plano.</div>
@@ -1697,16 +1753,16 @@
 
     <div class="card"><h3>🧪 Los videos nuevos (Hypra, X-Boost, Shizuku, AxManager): qué sí tomó MACRA</h3>
       <div class="fine">Resumen de lo que muestran los videos que mandaste. MACRA copia lo que se puede hacer sin root ni permisos raros y te dice con claridad lo que no.</div>
-      <div class="tip"><b>Hypra – For Gamers:</b> muestra un “Hyper Mode” que prioriza rendimiento, pausa apps de fondo antes de lanzar el juego, un panel flotante <i>Command Center</i> con stats y comandos en juego, y perfiles de sonido. <b>En MACRA GAMER v2.4.2 (pestaña 🎮 Gamer):</b> <b>barrita blanca chiquita</b> pegada al borde izquierdo (delgada y corta, sin texto, como en el video) que abre los paneles flotantes <b>HYPER MODE</b> (juego elegido, medidor de temperatura, SESIÓN/BATERÍA/REFRESCO) y <b>COMMANDS</b> (Boost, Mira, Foco, Ahorro con confirmación, <b>Grabar</b>, <b>Filtro</b>, <b>Pantalla</b>, <b>Estado</b>, Entrenar, Sensi y sliders), <b>⚡ Hyper Boost</b> (detecta tu juego en primer plano y no lo toca; pide cerrar solo apps de usuario en 2º plano; guarda/restaura animaciones), <b>🎯 Foco</b> = No molestar real, <b>🎯 mira flotante</b> personalizable, <b>🔋 quitar el ahorro de batería</b> con confirmación (clave <code>low_power</code>), <b>Tune your setup</b> (Crosshair, tonos L/R + volumen real, ping TCP real), <b>grabador de pantalla</b> con permiso de Android (video sin audio), <b>filtro cálido</b> regulable (capa suave, no filtro GPU) y entrenamiento de sensibilidad 0–200% en la ventana flotante. <b>No hace:</b> EQ de audio del sistema, señales visuales de sonido, filtros GPU reales, Replay Vault, grabación con audio interno, medir el ping interno del juego, “sound boosting” ni inyectar toques/macros; Hypra pide cuenta y Hypra Pro, MACRA GAMER no.</div>
+      <div class="tip"><b>Hypra – For Gamers:</b> muestra un “Hyper Mode” que prioriza rendimiento, pausa apps de fondo antes de lanzar el juego, un panel flotante <i>Command Center</i> con stats y comandos en juego, y perfiles de sonido. <b>En MACRA GAMER v2.4.3 (pestaña 🎮 Gamer):</b> <b>barrita blanca chiquita</b> pegada al borde izquierdo (delgada y corta, sin texto, como en el video) que abre los paneles flotantes <b>HYPER MODE</b> (juego elegido, medidor de temperatura, SESIÓN/BATERÍA/REFRESCO) y <b>COMMANDS</b> (Boost, Mira, Foco, Ahorro con confirmación, <b>Grabar</b>, <b>Filtro</b>, <b>Pantalla</b>, <b>Estado</b>, Entrenar, Sensi y sliders), <b>⚡ Hyper Boost</b> = <b>Boost de juego real (v2.4.3)</b>: refresco máximo fijo, sin desenfoques, procesador al máximo en Samsung, ahorro apagado, animaciones en 0 y Wi-Fi de baja latencia, <b>re-aplicado cada 8 s</b> hasta que lo quites (además detecta tu juego en primer plano y no lo toca; pide cerrar solo apps de usuario en 2º plano), <b>🎯 Foco</b> = No molestar real, <b>🎯 mira flotante</b> personalizable, <b>🔋 quitar el ahorro de batería</b> con confirmación (clave <code>low_power</code>), <b>Tune your setup</b> (Crosshair, tonos L/R + volumen real, ping TCP real), <b>grabador de pantalla</b> con permiso de Android (video sin audio), <b>filtro cálido</b> regulable (capa suave, no filtro GPU) y entrenamiento de sensibilidad 0–200% en la ventana flotante. <b>No hace:</b> EQ de audio del sistema, señales visuales de sonido, filtros GPU reales, Replay Vault, grabación con audio interno, medir el ping interno del juego, “sound boosting” ni inyectar toques/macros; Hypra pide cuenta y Hypra Pro, MACRA GAMER no.</div>
       <div class="tip"><b>Game Space X-Boost (YouTube: “Nuevo Lanzador de Juegos”):</b> X-Boost con modo Performance, limpieza de RAM y bloqueo de notificaciones; ajustes de GPU (texturas “Speed First”), optimización táctil, aceleración de red y panel X-ARENA con FPS/CPU/temperatura y grabación. <b>En MACRA:</b> lo de RAM, notificaciones y panel flotante sí (sin FPS reales del juego: Android no los da a apps normales); <b>no hace:</b> filtrar texturas, “acelerar la red” ni bloquear llamadas entrantes (grabar pantalla sí, con el permiso de Android: video sin audio). Los ajustes de GPU/red de esos videos dependen de root, Shizuku o del propio juego.</div>
-      <div class="tip"><b>App con Shizuku (YouTube: “Optimiza cualquier juego”):</b> modos de optimización, motor OpenGL/Vulkan, API gráfica, Hz y DPI por app, cerrar apps, limpiar caché, programar optimizaciones y desinstalar apps de sistema. <b>En MACRA:</b> boost, caché propia, foco y desinstalar apps de usuario; <b>no hace:</b> cambiar el motor gráfico, el DPI, los Hz por app ni desinstalar apps del sistema: eso pide Shizuku/ADB/root. Si quieres Hz o DPI por app, usa esa app con Shizuku o los ajustes del celular. Para cierre forzado real y turbo de resolución/FPS, MACRA PC por USB (botón “Boost Android”).</div>
-      <div class="tip"><b>AxManager: Void RAM, Tactil Pro y Game Scale (YouTube: “¿Tu Android se TRABA al JUGAR?”):</b> módulos sin root que liberan RAM, ajustan respuesta táctil/animaciones/refresco y reducen la resolución de juegos compatibles. <b>En MACRA:</b> RAM/animaciones/refresco (te lleva a Ajustes de pantalla para que subas los Hz) y el entrenamiento táctil para afinar sensi y botón; <b>no hace:</b> bajar la resolución interna del juego. Eso ya lo hace el turbo de MACRA PC con ADB o Game Booster en Samsung. Los resultados de esos videos dependen del celular; MACRA no promete FPS.</div>
+      <div class="tip"><b>App con Shizuku (YouTube: “Optimiza cualquier juego”):</b> modos de optimización, motor OpenGL/Vulkan, API gráfica, Hz y DPI por app, cerrar apps, limpiar caché, programar optimizaciones y desinstalar apps de sistema. <b>En MACRA:</b> boost de juego real (refresco máximo para todo el cel mientras está activo, no por app; se restaura al quitarlo), boost de RAM, caché propia, foco y desinstalar apps de usuario; <b>no hace:</b> cambiar el motor gráfico, el DPI, los Hz por app ni desinstalar apps del sistema: eso pide Shizuku/ADB/root. Si quieres Hz o DPI por app, usa esa app con Shizuku o los ajustes del celular. Para cierre forzado real y turbo de resolución/FPS por juego, MACRA PC por USB (botón “Boost Android”).</div>
+      <div class="tip"><b>AxManager: Void RAM, Tactil Pro y Game Scale (YouTube: “¿Tu Android se TRABA al JUGAR?”):</b> módulos sin root que liberan RAM, ajustan respuesta táctil/animaciones/refresco y reducen la resolución de juegos compatibles. <b>En MACRA:</b> RAM, animaciones y refresco al máximo del panel de forma global mientras el Boost de juego está activo (se restaura al quitarlo), además del entrenamiento táctil para afinar sensi y botón; <b>no hace:</b> bajar la resolución interna del juego. Eso ya lo hace el turbo de MACRA PC con ADB o Game Booster en Samsung. Los resultados de esos videos dependen del celular; MACRA no promete FPS.</div>
       <div class="row">
         <button class="btn ghost" onclick="MacraAcciones.abrir('https://youtu.be/1rnrT-k41oQ')">▶ X-Boost</button>
         <button class="btn ghost" onclick="MacraAcciones.abrir('https://youtu.be/peuT0VYdPa4')">▶ Shizuku</button>
         <button class="btn ghost" onclick="MacraAcciones.abrir('https://youtu.be/nOSZtEgdeQ4')">▶ AxManager</button>
       </div>
-      <div class="fine">MACRA no cambia ajustes del juego, DPI, resolución ni Hz por app; no es aimbot/hack ni pide accesibilidad.</div>
+      <div class="fine">MACRA no cambia ajustes del juego, DPI, resolución ni Hz por app; el refresco máximo del Boost de juego es global (todo el cel) mientras está activo y se restaura al quitarlo. No es aimbot/hack ni pide accesibilidad.</div>
     </div>
 
     <div class="card"><h3>iPhone (iOS)</h3>

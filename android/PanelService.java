@@ -1637,6 +1637,12 @@ public class PanelService extends Service {
                                     + r.optInt("ramAntesPct", 0) + "% → " + r.optInt("ramDespuesPct", 0) + "%"
                                     + " · " + r.optInt("appsCerradas", 0) + " apps en 2º plano"
                                     + " · RAM Plus " + r.optInt("swapAntesMb", 0) + "→" + r.optInt("swapDespuesMb", 0) + " MB"
+                                    + (r.optBoolean("juegoOptimizado", false)
+                                        ? " · JUEGO: " + (r.optBoolean("hzForzado", false) ? Math.round(r.optDouble("hzMax", 0)) + " Hz fijos" : "optimizado")
+                                          + (r.optBoolean("enhanced", false) ? ", CPU al máximo" : "")
+                                          + (r.optBoolean("blurOff", false) ? ", sin desenfoques" : "")
+                                          + " (se mantiene activo; quítalo en la app)"
+                                        : "")
                                     + (r.optBoolean("animacionesOk", false) ? " · animaciones en 0" : "");
                         } else {
                             msg = "No se pudo: " + r.optString("error");

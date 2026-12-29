@@ -8,7 +8,8 @@ import android.provider.Settings;
 
 /**
  * Al reiniciar el telefono volvemos a levantar lo que el usuario dejo activo:
- *  - el "Vigilante" (booster en segundo plano), y
+ *  - el "Vigilante" (booster en segundo plano),
+ *  - el boost de JUEGO activo (v2.4.3, para que no se desoptimice), y
  *  - el panel flotante de juego (si estaba activo y tiene permiso de "Aparecer sobre otras apps").
  */
 public class BootReceiver extends BroadcastReceiver {
@@ -20,6 +21,9 @@ public class BootReceiver extends BroadcastReceiver {
                 Intent i = new Intent(context, BoostService.class);
                 if (Build.VERSION.SDK_INT >= 26) context.startForegroundService(i); else context.startService(i);
             }
+        } catch (Throwable ignored) { }
+        try {
+            if (BoostUtil.boostJuegoActivo(context)) BoostJuegoService.iniciar(context);
         } catch (Throwable ignored) { }
         try {
             if (PanelService.estaActivo(context)

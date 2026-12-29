@@ -34,6 +34,23 @@ Qué hace de verdad: lee apps instaladas y su tamaño, muestra última vez de us
 desinstalador del sistema, lee RAM/almacenamiento/batería y pide a Android liberar apps en
 segundo plano. No usa "mods" ni permisos raros (sin accesibilidad, sin root).
 
+### Nuevo en v2.4.3 (29/12/2026) - El Boost ahora optimiza el JUEGO de verdad y no deja que se desoptimice
+- **Pedido:** "hay que hacer realidad que el boost funcione y no dejar que se des optimice lo de optimizar … es optimizar el juego no la ram ni en segundo plano".
+- **Antes (v2.4.2):** el Boost solo cerraba apps de usuario en 2º plano, borraba la caché propia y apagaba animaciones; el resto (refresco, ahorro, etc.) quedaba manual.
+- **Ahora (`BoostUtil.aplicarBoostJuego`, `revisarYReaplicarBoostJuego`, `estadoBoostJuego`, `restaurarBoostJuego`):** al tocar **⚡ HYPER BOOST** / **Boost + Jugar** / el Boost del panel flotante, MACRA aplica y guarda los valores originales para restaurarlos tal cual:
+  - **Refresco máximo fijo:** `settings system min_refresh_rate` y `peak_refresh_rate` = Hz máximo real del panel (90 en el A07; se lee con `Display.getSupportedModes`). La UI muestra también los Hz reales actuales (`hzActual`).
+  - **Sin desenfoques:** `global disable_window_blurs = 1`.
+  - **Procesador al máximo (Samsung):** `global sem_enhanced_cpu_responsiveness = 1` (solo si el fabricante es Samsung).
+  - **Ahorro de batería apagado:** `global low_power = 0` (evita que Android limite CPU/GPU).
+  - **Animaciones en 0** (como antes, con respaldo).
+  - **Wi-Fi de baja latencia:** `WifiLock` `WIFI_MODE_FULL_LOW_LATENCY` (API 29+; permisos nuevos `ACCESS_WIFI_STATE` y `CHANGE_WIFI_STATE`, normales).
+- **Que no se desoptimice (`BoostJuegoService` nuevo):** servicio en primer plano (notificación fija con acción **Quitar boost**). Cada **8 s** revisa si Android/Samsung revirtió algo y lo vuelve a aplicar; sobrevive reinicios (`BootReceiver` lo levanta si el boost sigue activo) y no se cierra solo. Al quitarlo (notificación, botón “🛡️ Quitar boost de juego y restaurar todo” o tarjeta del Booster) se **restaura todo** como estaba.
+- **Vigilante (`BoostService`):** ahora llama `BoostUtil.boost(ctx, false)`: ya **no enciende** el boost de juego por su cuenta; si el usuario lo tiene activo, solo lo mantiene aplicado.
+- **UI (`index.html`):** Booster con tarjeta **🎮 Boost de juego real** (refresco máximo, CPU al máximo, desenfoques/animaciones, ahorro, Wi-Fi, estado ACTIVO/apagado y botón Quitar), resultado del Hyper Boost con “Boost de juego” y “Refresco fijado”, guía actualizada (v2.4.3), comparativa y textos del turbo PC aclarando qué hace la app sola y qué sigue necesitando ADB.
+- **Límites honestos:** sin root/ADB la app **no** baja resolución interna ni fuerza FPS por juego ni compila el juego (`cmd game set --downscale/--fps`, `cmd game mode performance`, `cmd package compile -m speed-profile -f`): eso sigue en MACRA PC por USB (“Boost Android + turbo juego”). El refresco es global para todo el cel mientras el boost está activo, no por app. No se promete FPS: lo que se muestra es el estado real de cada ajuste.
+- **APK:** `MACRA_GAMER.apk` (versionCode **18** / versionName **2.4.3**, 168,468 bytes, SHA-256 `BC26F1D57D7D6730FD6FC02A3A652BBC174E097FCB36F1D5ED87034D45BC33C1`). Compilada y probada; **pendiente de instalar en el A07** (cuando esté conectado).
+- **Pruebas:** `test_220.py` actualizado a v2.4.3 (mock con `juego` y `quitarBoostJuego`; checks de tarjeta, 90 Hz, quitar y restaurar) → **0 fallos, 0 errores JS** (`test_243_out.txt`).
+
 ### Nuevo en v2.4.2 (29/12/2026) — Barrita de la izquierda chiquita y discreta (como el video de Instagram)
 - **Pedido:** «lo de la barrita de la izquierda hay que hacerlo chiquito, mira cómo está en el video y hay que hacerlo así».
 - **Barrita nueva (`PanelService.crearPestana`):** antes era una lengüeta de **32 × 102 dp** con degradado azul→morado, borde blanco, **⚡** y la palabra **MACRA** en vertical. Ahora es una **línea blanca delgada y corta** (4 × 34 dp visibles, puntas redondeadas, sin texto ni fondo) pegada al borde **izquierdo**, como el handle del video; el área para tocarla/arrastrarla mide 26 × 52 dp. Sigue **siempre pegada al borde izquierdo**, solo se desliza en vertical, al tocarla abre/cierra el panel y moverla **no** lo cierra. Sin cambios en los paneles HYPER MODE / COMMANDS ni en lo demás.

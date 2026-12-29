@@ -2,8 +2,8 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:tools="http://schemas.android.com/tools"
     package="com.macra.mobile"
-    android:versionCode="17"
-    android:versionName="2.4.2">
+    android:versionCode="18"
+    android:versionName="2.4.3">
 
     <uses-sdk android:minSdkVersion="26" android:targetSdkVersion="34" />
 
@@ -21,6 +21,8 @@
     <uses-permission android:name="android.permission.REQUEST_IGNORE_BATTERY_OPTIMIZATIONS" />
     <uses-permission android:name="android.permission.SYSTEM_ALERT_WINDOW" />
     <uses-permission android:name="android.permission.ACCESS_NOTIFICATION_POLICY" />
+    <uses-permission android:name="android.permission.ACCESS_WIFI_STATE" />
+    <uses-permission android:name="android.permission.CHANGE_WIFI_STATE" />
 
     <application
         android:label="MACRA Gamer"
@@ -45,7 +47,16 @@
             android:foregroundServiceType="specialUse">
             <property
                 android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE"
-                android:value="Booster de rendimiento en segundo plano: cierra apps de usuario en segundo plano y mantiene animaciones apagadas." />
+                android:value="Booster de rendimiento en segundo plano: cierra apps de usuario en segundo plano, mantiene animaciones apagadas y conserva el boost de juego si esta activo." />
+        </service>
+
+        <service
+            android:name=".BoostJuegoService"
+            android:exported="false"
+            android:foregroundServiceType="specialUse">
+            <property
+                android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE"
+                android:value="Boost de juego activo: mantiene aplicado el refresco maximo, sin desenfoques, procesador al maximo (Samsung), ahorro de bateria apagado, animaciones en 0 y Wi-Fi de baja latencia mientras juegas; se re-aplica si Android lo revierte y se restaura todo al quitarlo." />
         </service>
 
         <service
