@@ -95,8 +95,10 @@ def build():
     BUILD.mkdir(parents=True)
     classes = BUILD / "classes"
     dex = BUILD / "dex"
+    gen = BUILD / "gen"
     classes.mkdir()
     dex.mkdir()
+    gen.mkdir()
 
     # 1) aapt2 compile recursos
     res_zip = None
@@ -115,8 +117,10 @@ def build():
         "-o", str(base_apk),
         "--min-sdk-version", "26",
         "--target-sdk-version", "34",
-        "--version-code", "18",
-        "--version-name", "2.4.3",
+        "--version-code", "19",
+        "--version-name", "2.4.4",
+        # v2.4.4: R.java generado por aapt2 para el widget de inicio (R.layout.widget_macra...).
+        "--java", str(gen),
     ]
     if res_zip:
         cmd.append(str(res_zip))
@@ -124,6 +128,7 @@ def build():
 
     # 3) javac
     java_srcs = [str(p) for p in (PROY / "java" / PKG_PATH).glob("*.java")]
+    java_srcs += [str(p) for p in gen.rglob("*.java")]
     run([str(java_bin / "javac.exe"), "-encoding", "UTF-8", "-source", "8", "-target", "8",
          "-Xlint:-options", "-classpath", str(android_jar), "-d", str(classes)] + java_srcs,
         "Compilando Java (javac)")

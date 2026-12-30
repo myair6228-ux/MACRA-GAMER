@@ -706,6 +706,118 @@ def android_es_juego(serial, paquete):
     return paquete in instalados
 
 
+ARCHIVO_REFRESCO = BASE / "macra_refresco_original.json"
+
+
+def _ajuste_sistema(serial, clave):
+    """Lee settings get system <clave> por ADB. Devuelve texto o None si no esta definido."""
+    rc, out = _adb_shell(serial, "settings", "get", "system", clave)
+    if rc != 0:
+        return None
+    v = (out or "").strip()
+    return None if (not v or v == "null") else v
+
+
+def android_refresco_set(serial=None, hz=None):
+    """v2.4.4: fija min_refresh_rate/peak_refresh_rate al maximo del panel POR ADB (Android 13+ no
+    deja que una app normal escriba esos ajustes; el shell si puede). Guarda los valores
+    originales en macra_refresco_original.json (solo la primera vez) para restaurarlos despues
+    con android_refresco_reset. Devuelve dict con ok y el valor real leido de vuelta."""
+    s = _serial_o_primero(serial)
+    res = {"ok": False, "hz": None, "aplicado": False, "original": {}, "error": None}
+    if not s:
+        res["error"] = "No hay ningun Android conectado."
+        return res
+    if not hz:
+        try:
+            rc, out = _adb_shell(s, "dumpsys", "display")
+            vals = []
+            m = re.search(r"mSupportedRefreshRates=\[([0-9.,\s]+)\]", out or "")
+            if m:
+                vals = [float(x) for x in m.group(1).split(",") if x.strip()]
+            if not vals:
+                vals = [float(x) for x in re.findall(r"peakRefreshRate=([0-9.]+)", out or "")]
+            if vals:
+                hz = max(vals)
+        except Exception:
+            hz = None
+        if not hz:
+            hz = 90.0
+    try:
+        hz = float(hz)
+    except Exception:
+        hz = 90.0
+    res["hz"] = hz
+    hz_txt = str(int(round(hz))) if abs(hz - round(hz)) < 0.01 else str(hz)
+    orig = {}
+    for k in ("min_refresh_rate", "peak_refresh_rate"):
+        orig[k] = _ajuste_sistema(s, k)
+    res["original"] = orig
+    try:
+        guardado = {}
+        if ARCHIVO_REFRESCO.exists():
+            try:
+                guardado = json.loads(ARCHIVO_REFRESCO.read_text(encoding="utf-8"))
+            except Exception:
+                guardado = {}
+        # Solo guarda el original si aun no hay respaldo (para no pisarlo con el valor forzado).
+        if not guardado.get("puesto_por_macra"):
+            guardado = {"serial": s, "min_refresh_rate": orig.get("min_refresh_rate"),
+                        "peak_refresh_rate": orig.get("peak_refresh_rate"), "puesto_por_macra": True}
+            ARCHIVO_REFRESCO.write_text(json.dumps(guardado, ensure_ascii=False, indent=1), encoding="utf-8")
+    except Exception:
+        pass
+    ok = True
+    for k in ("min_refresh_rate", "peak_refresh_rate"):
+        rc, _ = _adb_shell(s, "settings", "put", "system", k, hz_txt)
+        ok = ok and rc == 0
+    leido_min = _ajuste_sistema(s, "min_refresh_rate")
+    leido_peak = _ajuste_sistema(s, "peak_refresh_rate")
+    res["leido"] = {"min_refresh_rate": leido_min, "peak_refresh_rate": leido_peak}
+    try:
+        aplicado = (leido_min is not None and abs(float(leido_min) - hz) < 0.5
+                    and leido_peak is not None and abs(float(leido_peak) - hz) < 0.5)
+    except Exception:
+        aplicado = False
+    res["aplicado"] = bool(ok and aplicado)
+    res["ok"] = res["aplicado"]
+    if not res["ok"]:
+        res["error"] = "Android no dejo fijar el refresco por ADB (revisa que el cel tenga depuracion USB autorizada)."
+    return res
+
+
+def android_refresco_reset(serial=None):
+    """Devuelve min_refresh_rate/peak_refresh_rate a como estaban antes (o los borra si no
+    estaban definidos) usando macra_refresco_original.json."""
+    s = _serial_o_primero(serial)
+    res = {"ok": False, "restaurado": {}, "error": None}
+    if not s:
+        res["error"] = "No hay ningun Android conectado."
+        return res
+    try:
+        guardado = json.loads(ARCHIVO_REFRESCO.read_text(encoding="utf-8")) if ARCHIVO_REFRESCO.exists() else {}
+    except Exception:
+        guardado = {}
+    ok = True
+    for k in ("min_refresh_rate", "peak_refresh_rate"):
+        v = guardado.get(k)
+        if v is None or str(v).strip() == "":
+            rc, _ = _adb_shell(s, "settings", "delete", "system", k)
+        else:
+            rc, _ = _adb_shell(s, "settings", "put", "system", k, str(v))
+        res["restaurado"][k] = _ajuste_sistema(s, k)
+        ok = ok and rc == 0
+    res["ok"] = ok
+    if ok:
+        try:
+            ARCHIVO_REFRESCO.unlink()
+        except Exception:
+            pass
+    else:
+        res["error"] = "No se pudo restaurar el refresco."
+    return res
+
+
 def android_game_set(serial=None, paquete=None, downscale=0.65, fps=60):
     """Pide al GameManager de Android (Game Booster de Samsung) bajar la resolucion interna
     del juego (downscale 0.3-0.9) y forzar su FPS. Reversible con cmd game reset.
@@ -749,6 +861,14 @@ def android_game_reset(serial=None, paquetes=None):
         rc, out = _adb_shell(s, "cmd", "game", "reset", pkg)
         if rc == 0:
             res["reset"].append(pkg)
+    # v2.4.4: tambien devuelve el refresco de pantalla a su valor original si lo fijamos por ADB.
+    try:
+        rr = android_refresco_reset(s)
+        res["refresco"] = rr
+        if rr.get("ok"):
+            res["reset"].append("refresco")
+    except Exception as e:
+        res["refresco"] = {"ok": False, "error": str(e)}
     res["ok"] = bool(res["reset"])
     return res
 
@@ -804,6 +924,11 @@ def android_boost(serial=None, aplicar_animaciones=True, cerrar=None, juego=None
     if turbo:
         if pkg_juego:
             res["juego"] = android_game_set(s, pkg_juego, downscale=downscale, fps=fps)
+        # v2.4.4: refresco de pantalla al maximo del panel mientras juegas (se restaura al resetear).
+        try:
+            res["refresco"] = android_refresco_set(s)
+        except Exception as e:
+            res["refresco"] = {"ok": False, "error": str(e)}
     time.sleep(0.8)
     desp = android_estado(s) or {}
     res["antes_pct"], res["despues_pct"] = antes.get("ram_pct"), desp.get("ram_pct")
@@ -1927,7 +2052,7 @@ def panel_pc(parent=None, progreso_fn=None):
         if not adb_dispositivos():
             messagebox.showinfo("MACRA", "No detecto ningun Android por USB. Conecta el telefono con Depuracion USB activada.", parent=win)
             return
-        if not messagebox.askyesno("Boost Android", "¿Cerrar de golpe las apps de usuario en segundo plano, apagar animaciones, matar procesos en caché y poner el juego abierto en modo turbo (resolución interna reducida + 60 FPS forzados)?\n\nSe pierde lo no guardado en apps abiertas en segundo plano. El modo turbo del juego se puede quitar con 'Restaurar juego'.", parent=win):
+        if not messagebox.askyesno("Boost Android", "¿Cerrar de golpe las apps de usuario en segundo plano, apagar animaciones, matar procesos en caché, fijar el refresco de pantalla al máximo y poner el juego abierto en modo turbo (resolución interna reducida + 60 FPS forzados)?\n\nSe pierde lo no guardado en apps abiertas en segundo plano. El modo turbo del juego y el refresco se pueden quitar con 'Restaurar juego'.", parent=win):
             return
         def _t():
             estado("Aplicando boost Android...")
@@ -1939,6 +2064,11 @@ def panel_pc(parent=None, progreso_fn=None):
                     extra = f" | JUEGO TURBO: {j['paquete']} res x{j['downscale']} + {j['fps']} FPS"
                 else:
                     extra = f" | juego sin turbo: {j.get('error','sin soporte')[:60]}"
+            rf = r.get("refresco") or {}
+            if rf.get("ok"):
+                extra += f" | refresco fijado a {rf.get('hz')} Hz"
+            elif rf.get("error"):
+                extra += f" | refresco sin cambio: {rf.get('error')[:50]}"
             bl = len(r.get("bloat") or [])
             msg = r.get("error") or (f"Boost Android: cerre {len(r['cerradas'])} apps (+{bl} bloat) | RAM {r['antes_pct']}% -> {r['despues_pct']}% (liberado {r['liberado_mb']} MB) | animaciones {'apagadas' if r['animaciones'] else 'sin cambio'}{extra}")
             estado(msg)
@@ -1981,7 +2111,7 @@ def panel_pc(parent=None, progreso_fn=None):
         def _t():
             estado("Quitando modo turbo de juegos...")
             r = android_game_reset()
-            msg = ("Modo turbo quitado en: " + ", ".join(r["reset"])) if r["ok"] else (r.get("error") or "No habia juegos con turbo o el telefono no lo permite.")
+            msg = ("Modo turbo quitado en: " + ", ".join(r["reset"]) + (" · refresco restaurado" if (r.get("refresco") or {}).get("ok") else "")) if r["ok"] else (r.get("error") or "No habia juegos con turbo o el telefono no lo permite.")
             estado(msg)
             win.after(0, lambda: lbl_and2.config(text=msg))
         hilo(_t)

@@ -200,6 +200,8 @@ public class MainActivity extends Activity {
             pendienteGrabar = false;
             pedirGrabacion();
         }
+        // v2.4.4: widget de inicio con stats reales (RAM, bateria, temperatura, boost de juego).
+        try { MacraWidget.actualizar(this); } catch (Throwable ignored) { }
     }
 
     private void irAPestana(final String tab) {
@@ -387,6 +389,9 @@ public class MainActivity extends Activity {
                 o.put("cargando", status == BatteryManager.BATTERY_STATUS_CHARGING || status == BatteryManager.BATTERY_STATUS_FULL);
 
                 o.put("appsTotal", getPackageManager().getInstalledApplications(0).size());
+                // v2.4.4 (estilo "Performance Stats" de los videos): CPU real y velocidad de datos.
+                try { o.put("cpuPct", BoostUtil.cpuPct()); } catch (Throwable ignored) { }
+                try { o.put("redBps", BoostUtil.redBps()); } catch (Throwable ignored) { }
                 try {
                     o.put("apkKb", Math.round(new File(getPackageCodePath()).length() / 1024.0));
                 } catch (Throwable ignored) { o.put("apkKb", 0); }

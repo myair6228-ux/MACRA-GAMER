@@ -430,15 +430,16 @@ public class PanelService extends Service {
     }
 
     /**
-     * Barrita lateral v2.4.2 (como el video de Instagram): una linea blanca DELGADA y CORTA
-     * pegada al borde IZQUIERDO de la pantalla, sin texto ni fondo (solo ~4 x 34 dp visibles;
-     * antes era una lengueta de 32 x 102 dp con ⚡ y MACRA). Se arrastra solo por ese borde
-     * (vertical) y tocarla abre/cierra el panel lateral, que entra desde la izquierda.
+     * Barrita lateral v2.4.4 (como el video): una linea blanca MUY delgada y CORTA pegada al
+     * borde IZQUIERDO de la pantalla, sin texto ni fondo (solo ~3 x 22 dp visibles; en v2.4.2
+     * eran 4 x 34 dp y antes una lengueta de 32 x 102 dp con el rayo y "MACRA"). El area tactil
+     * sigue siendo comoda (22 x 40 dp). Se arrastra solo por ese borde (vertical) y tocarla
+     * abre/cierra el panel lateral, que entra desde la izquierda.
      */
     private void crearPestana() {
         final int[] pant = pantalla();
-        final int w = dp(26);   // area tactil discreta (la linea visible mide dp(4) de ancho)
-        final int hh = dp(52);  // alto del area tactil (la linea visible mide dp(34) de alto)
+        final int w = dp(22);   // area tactil discreta (la linea visible mide dp(3) de ancho)
+        final int hh = dp(40);  // alto del area tactil (la linea visible mide dp(22) de alto)
         SharedPreferences prefs = getSharedPreferences(PREFS, MODE_PRIVATE);
         int yGuardado = prefs.getInt(CLAVE_Y, -1);
         int minY = dp(44);
@@ -449,16 +450,18 @@ public class PanelService extends Service {
         LinearLayout caja = new LinearLayout(this);
         caja.setOrientation(LinearLayout.VERTICAL);
         caja.setGravity(Gravity.CENTER_VERTICAL);
-        caja.setPadding(dp(2), 0, 0, 0); // la linea queda pegada al borde izquierdo
+        caja.setPadding(dp(1f), 0, 0, 0); // la linea queda pegada al borde izquierdo
         caja.setBackgroundColor(Color.TRANSPARENT);
 
-        // La "barrita": linea blanca vertical, delgada, corta y con puntas redondeadas.
+        caja.setPadding(dp(1f), 0, 0, 0); // la linea queda pegada al borde izquierdo
+
+        // La "barrita": linea blanca vertical, muy delgada, corta y con puntas redondeadas.
         View linea = new View(this);
         GradientDrawable fondo = new GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM,
-                new int[]{0xF2FFFFFF, 0xD9FFFFFF});
-        fondo.setCornerRadius(dp(2));
+                new int[]{0xF2FFFFFF, 0xB8FFFFFF});
+        fondo.setCornerRadius(dp(1.5f));
         linea.setBackground(fondo);
-        caja.addView(linea, new LinearLayout.LayoutParams(dp(4), dp(34)));
+        caja.addView(linea, new LinearLayout.LayoutParams(dp(3), dp(22)));
 
         lpPestana = new WindowManager.LayoutParams(
                 w, hh,
@@ -1638,10 +1641,8 @@ public class PanelService extends Service {
                                     + " · " + r.optInt("appsCerradas", 0) + " apps en 2º plano"
                                     + " · RAM Plus " + r.optInt("swapAntesMb", 0) + "→" + r.optInt("swapDespuesMb", 0) + " MB"
                                     + (r.optBoolean("juegoOptimizado", false)
-                                        ? " · JUEGO: " + (r.optBoolean("hzForzado", false) ? Math.round(r.optDouble("hzMax", 0)) + " Hz fijos" : "optimizado")
-                                          + (r.optBoolean("enhanced", false) ? ", CPU al máximo" : "")
-                                          + (r.optBoolean("blurOff", false) ? ", sin desenfoques" : "")
-                                          + " (se mantiene activo; quítalo en la app)"
+                                        ? " · JUEGO: " + BoostUtil.resumenBoostJuego(PanelService.this)
+                                          + " (se mantiene; quítalo en la app)"
                                         : "")
                                     + (r.optBoolean("animacionesOk", false) ? " · animaciones en 0" : "");
                         } else {

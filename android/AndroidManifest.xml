@@ -2,8 +2,8 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:tools="http://schemas.android.com/tools"
     package="com.macra.mobile"
-    android:versionCode="18"
-    android:versionName="2.4.3">
+    android:versionCode="19"
+    android:versionName="2.4.4">
 
     <uses-sdk android:minSdkVersion="26" android:targetSdkVersion="34" />
 
@@ -56,7 +56,7 @@
             android:foregroundServiceType="specialUse">
             <property
                 android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE"
-                android:value="Boost de juego activo: mantiene aplicado el refresco maximo, sin desenfoques, procesador al maximo (Samsung), ahorro de bateria apagado, animaciones en 0 y Wi-Fi de baja latencia mientras juegas; se re-aplica si Android lo revierte y se restaura todo al quitarlo." />
+                android:value="Boost de juego activo: mantiene aplicado lo que el cel permite sin root (sin desenfoques, procesador al maximo en Samsung, ahorro de bateria apagado, animaciones en 0 y Wi-Fi de alto rendimiento o baja latencia); el refresco maximo solo si el sistema deja fijarlo (por ADB). Se re-aplica si Android lo revierte y se restaura todo al quitarlo." />
         </service>
 
         <service
@@ -80,6 +80,19 @@
             <intent-filter>
                 <action android:name="android.intent.action.BOOT_COMPLETED" />
             </intent-filter>
+        </receiver>
+
+        <!-- v2.4.4: widget de pantalla de inicio con RAM, bateria, temperatura y boost de juego. -->
+        <receiver
+            android:name=".MacraWidget"
+            android:exported="true"
+            android:label="MACRA Gamer · stats">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/widget_macra_info" />
         </receiver>
     </application>
 </manifest>

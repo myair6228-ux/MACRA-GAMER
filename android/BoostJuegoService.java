@@ -17,8 +17,8 @@ import android.os.Looper;
  * MACRA Boost de juego activo (v2.4.3): "que no se desoptimice".
  *
  * Servicio en primer plano que mantiene aplicado el boost de JUEGO mientras juegas. Cada 8 s
- * revisa si Android/Samsung deshizo algo (refresco maximo, procesamiento mejorado, sin
- * desenfoques, ahorro de bateria apagado, animaciones en 0, Wi-Fi de baja latencia) y lo
+ * revisa si Android/Samsung deshizo algo (procesador mejorado, sin desenfoques, ahorro de bateria
+ * apagado, animaciones en 0 y, solo si la app pudo fijarlo de verdad, el refresco maximo) y lo
  * vuelve a aplicar. No se cierra solo: sigue hasta que el usuario toca "Quitar boost" en la
  * notificacion o "Quitar boost de juego" en la app (entonces restaura todo como estaba).
  * Si Android lo mata, START_STICKY lo vuelve a crear.
@@ -33,6 +33,7 @@ public class BoostJuegoService extends Service {
     private Handler handler;
     private Runnable ciclo;
     private volatile boolean vivo = false;
+    private String ultimoTexto = "";
 
     /** Arranca (o vuelve a avisar) al servicio del boost de juego. */
     public static void iniciar(Context c) {
@@ -80,7 +81,7 @@ public class BoostJuegoService extends Service {
             return START_NOT_STICKY;
         }
         try {
-            Notification n = construirNotificacion("Manteniendo tu juego optimizado (refresco máximo, procesador al máximo, sin desenfoques)");
+            Notification n = construirNotificacion("Manteniendo tu juego optimizado");
             if (Build.VERSION.SDK_INT >= 34) {
                 startForeground(NOTIF_ID, n, ServiceInfo.FOREGROUND_SERVICE_TYPE_SPECIAL_USE);
             } else {
@@ -122,11 +123,17 @@ public class BoostJuegoService extends Service {
         boolean reaplicado = BoostUtil.revisarYReaplicarBoostJuego(this);
         try {
             NotificationManager nm = (NotificationManager) getSystemService(NOTIFICATION_SERVICE);
+            // v2.4.4: el texto se arma con lo que de verdad esta aplicado (sin prometer Hz fijos
+            // que Android no deje fijar) y solo se re-notifica si cambio algo.
             String txt = reaplicado
                     ? "Android había revertido ajustes: ya los volví a aplicar"
-                    : "Activo: refresco máximo, procesador al máximo, sin desenfoques, ahorro apagado";
-            nm.notify(NOTIF_ID, construirNotificacion(txt));
+                    : "Activo: " + BoostUtil.resumenBoostJuego(this);
+            if (!txt.equals(ultimoTexto)) {
+                ultimoTexto = txt;
+                nm.notify(NOTIF_ID, construirNotificacion(txt));
+            }
         } catch (Throwable ignored) { }
+        try { MacraWidget.actualizar(this); } catch (Throwable ignored) { }
     }
 
     private void pararYRestaurar() {
@@ -158,7 +165,7 @@ public class BoostJuegoService extends Service {
             try {
                 NotificationChannel ch = new NotificationChannel(CANAL, "MACRA Boost de juego activo",
                         NotificationManager.IMPORTANCE_LOW);
-                ch.setDescription("Mantiene aplicado el boost del juego (refresco máximo, procesador al máximo, sin desenfoques, sin ahorro).");
+                ch.setDescription("Mantiene aplicado lo que el cel permite: procesador al máximo (Samsung), sin desenfoques, ahorro apagado y animaciones en 0. Refresco máximo solo si el sistema deja fijarlo (por ADB).");
                 ch.setShowBadge(false);
                 nm.createNotificationChannel(ch);
             } catch (Throwable ignored) { }

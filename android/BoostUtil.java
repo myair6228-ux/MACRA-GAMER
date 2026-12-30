@@ -12,6 +12,7 @@ import android.content.SharedPreferences;
 import android.content.pm.ApplicationInfo;
 import android.content.pm.PackageManager;
 import android.content.pm.ResolveInfo;
+import android.net.TrafficStats;
 import android.net.Uri;
 import android.net.wifi.WifiManager;
 import android.os.BatteryManager;
@@ -152,8 +153,76 @@ public final class BoostUtil {
             try { o.put("bateria", bateria(c)); } catch (Throwable ignored) { }
             try { o.put("almacenamiento", almacenamiento(c)); } catch (Throwable ignored) { }
             try { o.put("ahorroBateria", ahorroBateriaActivo(c)); } catch (Throwable ignored) { }
+            try { o.put("cpuPct", cpuPct()); } catch (Throwable ignored) { }
+            try { o.put("redBps", redBps()); } catch (Throwable ignored) { }
         } catch (Throwable ignored) { }
         return o;
+    }
+
+    // ------------------------------------------------------------------ rendimiento en vivo (v2.4.4)
+    // Datos reales para la tarjeta estilo "Performance Stats" de los videos: uso de CPU leido de
+    // /proc/stat, velocidad de datos del cel con TrafficStats. GPU no se puede leer sin root:
+    // la UI lo muestra como N/A, no se inventa.
+
+    private static long[] cpuPrev = null; // {total, idle}
+    private static long redPrevBytes = -1, redPrevMs = 0;
+
+    private static long[] leerCpu() {
+        BufferedReader br = null;
+        try {
+            br = new BufferedReader(new FileReader("/proc/stat"));
+            String l = br.readLine();
+            if (l == null || !l.startsWith("cpu ")) return null;
+            String[] p = l.trim().split("\\s+");
+            long total = 0, idle = 0;
+            for (int i = 1; i < p.length && i <= 8; i++) {
+                long v = Long.parseLong(p[i]);
+                total += v;
+                if (i == 4 || i == 5) idle += v; // idle + iowait
+            }
+            return new long[]{total, idle};
+        } catch (Throwable t) {
+            return null;
+        } finally {
+            try { if (br != null) br.close(); } catch (Throwable ignored) { }
+        }
+    }
+
+    /** Uso real de CPU del cel (0-100 %), medido entre dos lecturas de /proc/stat; -1 si no se puede. */
+    public static synchronized int cpuPct() {
+        try {
+            long[] a = leerCpu();
+            if (a == null) return -1;
+            if (cpuPrev == null) {
+                try { Thread.sleep(150); } catch (InterruptedException ignored) { }
+                long[] b = leerCpu();
+                if (b == null) return -1;
+                cpuPrev = b;
+                long dt = b[0] - a[0], di = b[1] - a[1];
+                if (dt <= 0) return -1;
+                return Math.max(0, Math.min(100, (int) Math.round(100.0 * (dt - di) / dt)));
+            }
+            long dt = a[0] - cpuPrev[0], di = a[1] - cpuPrev[1];
+            cpuPrev = a;
+            if (dt <= 0) return -1;
+            return Math.max(0, Math.min(100, (int) Math.round(100.0 * (dt - di) / dt)));
+        } catch (Throwable t) { return -1; }
+    }
+
+    /** Velocidad de datos del cel (Wi-Fi + movil) en bytes/s desde la llamada anterior; 0 la primera vez. */
+    public static synchronized long redBps() {
+        try {
+            long b = TrafficStats.getTotalRxBytes() + TrafficStats.getTotalTxBytes();
+            long now = SystemClock.elapsedRealtime();
+            if (b < 0) return 0;
+            long rate = 0;
+            if (redPrevBytes >= 0 && now > redPrevMs) {
+                rate = Math.max(0, (b - redPrevBytes) * 1000L / (now - redPrevMs));
+            }
+            redPrevBytes = b;
+            redPrevMs = now;
+            return rate;
+        } catch (Throwable t) { return 0; }
     }
 
     // ------------------------------------------------------------------ animaciones
@@ -222,7 +291,9 @@ public final class BoostUtil {
 
     private static final String[] CLAVES_JUEGO_SYSTEM = {"min_refresh_rate", "peak_refresh_rate"};
     private static final String[] CLAVES_JUEGO_GLOBAL = {"disable_window_blurs", "sem_enhanced_cpu_responsiveness", "low_power"};
+    private static final int WIFI_NINGUNO = 0, WIFI_ALTO_RENDIMIENTO = 3, WIFI_BAJA_LATENCIA = 4;
     private static WifiManager.WifiLock wifiJuego;
+    private static int wifiModo = WIFI_NINGUNO;
 
     public static boolean esSamsung() {
         try {
@@ -297,31 +368,60 @@ public final class BoostUtil {
         } catch (Throwable ignored) { }
     }
 
-    private static boolean asegurarWifiJuego(Context c) {
+    /**
+     * Sujeta un WifiLock. v2.4.4: primero pide el de baja latencia (Android 10+); si el sistema no
+     * lo concede (en el A07 lo registraba pero no lo retenia), usa el de alto rendimiento clasico.
+     * Devuelve el modo que de verdad quedo sujeto (WIFI_*), comprobado con isHeld().
+     */
+    private static int asegurarWifiJuego(Context c) {
         try {
+            if (wifiJuego != null && wifiJuego.isHeld()) return wifiModo;
+            soltarWifiJuego();
             Context app = c.getApplicationContext();
             WifiManager wm = (WifiManager) app.getSystemService(Context.WIFI_SERVICE);
-            if (wm == null) return false;
-            if (wifiJuego == null) {
-                int modo = Build.VERSION.SDK_INT >= 29
-                        ? WifiManager.WIFI_MODE_FULL_LOW_LATENCY
-                        : WifiManager.WIFI_MODE_FULL_HIGH_PERF;
-                wifiJuego = wm.createWifiLock(modo, "macra:juego_baja_latencia");
-                wifiJuego.setReferenceCounted(false);
+            if (wm == null) return WIFI_NINGUNO;
+            if (Build.VERSION.SDK_INT >= 29) {
+                try {
+                    WifiManager.WifiLock wl = wm.createWifiLock(WifiManager.WIFI_MODE_FULL_LOW_LATENCY, "macra:juego_baja_latencia");
+                    wl.setReferenceCounted(false);
+                    wl.acquire();
+                    if (wl.isHeld()) {
+                        wifiJuego = wl;
+                        wifiModo = WIFI_BAJA_LATENCIA;
+                        return wifiModo;
+                    }
+                    try { wl.release(); } catch (Throwable ignored) { }
+                } catch (Throwable ignored) { }
             }
-            if (!wifiJuego.isHeld()) wifiJuego.acquire();
-            return wifiJuego.isHeld();
-        } catch (Throwable t) { return false; }
+            try {
+                WifiManager.WifiLock wl = wm.createWifiLock(WifiManager.WIFI_MODE_FULL_HIGH_PERF, "macra:juego_alto_rendimiento");
+                wl.setReferenceCounted(false);
+                wl.acquire();
+                if (wl.isHeld()) {
+                    wifiJuego = wl;
+                    wifiModo = WIFI_ALTO_RENDIMIENTO;
+                    return wifiModo;
+                }
+                try { wl.release(); } catch (Throwable ignored) { }
+            } catch (Throwable ignored) { }
+            return WIFI_NINGUNO;
+        } catch (Throwable t) { return WIFI_NINGUNO; }
     }
 
     private static void soltarWifiJuego() {
-        try { if (wifiJuego != null && wifiJuego.isHeld()) wifiJuego.release(); } catch (Throwable ignored) { }
+        try { if (wifiJuego != null) wifiJuego.release(); } catch (Throwable ignored) { }
         wifiJuego = null;
+        wifiModo = WIFI_NINGUNO;
     }
 
     /**
      * Aplica el boost de JUEGO. Devuelve JSON con lo aplicado; si no hay WRITE_SECURE_SETTINGS
      * devuelve aplicado=false sin romper nada.
+     *
+     * v2.4.4 (honesto): el refresco se intenta fijar, pero Android 13+ bloquea que una app normal
+     * escriba min_refresh_rate/peak_refresh_rate (solo ADB/shell puede). Aqui se comprueba de
+     * verdad con read-back y se guarda "gb_hz_soportado": si el sistema lo bloquea, NO se marca
+     * como fijado ni se reintenta cada 8 s. El resto de ajustes si se aplican y se verifican.
      */
     public static JSONObject aplicarBoostJuego(Context c) {
         JSONObject o = new JSONObject();
@@ -330,37 +430,54 @@ public final class BoostUtil {
             o.put("escrituraOk", puede);
             if (!puede) { o.put("aplicado", false); return o; }
             ContentResolver cr = c.getContentResolver();
+            SharedPreferences sp = c.getSharedPreferences(PREFS, Context.MODE_PRIVATE);
             guardarOriginalesJuego(c);
             guardarAnimacionesPrevias(c);
             boolean anim = ponerAnimaciones(c, 0.0f);
             float hz = hzMaximos(c);
             boolean hzOk = false;
+            boolean hzBloqueado = false;
             if (hz >= 50f) {
+                String hzTxt = (hz == Math.round(hz)) ? String.valueOf(Math.round(hz)) : String.valueOf(hz);
                 try {
-                    String hzTxt = (hz == Math.round(hz)) ? String.valueOf(Math.round(hz)) : String.valueOf(hz);
                     Settings.System.putString(cr, "peak_refresh_rate", hzTxt);
                     Settings.System.putString(cr, "min_refresh_rate", hzTxt);
-                    hzOk = true;
-                } catch (Throwable ignored) { }
+                } catch (Throwable tBloq) {
+                    hzBloqueado = true; // p. ej. "You cannot keep your settings in the secure settings"
+                }
+                if (!hzBloqueado) {
+                    try {
+                        String min = Settings.System.getString(cr, "min_refresh_rate");
+                        String peak = Settings.System.getString(cr, "peak_refresh_rate");
+                        hzOk = min != null && peak != null
+                                && hzTxt.equals(min.trim()) && hzTxt.equals(peak.trim());
+                    } catch (Throwable ignored) { }
+                }
             }
+            sp.edit().putBoolean("gb_hz_soportado", hzOk).apply();
             boolean blurOk = false;
-            try { Settings.Global.putInt(cr, "disable_window_blurs", 1); blurOk = true; } catch (Throwable ignored) { }
+            try { Settings.Global.putInt(cr, "disable_window_blurs", 1); blurOk = leerIntGlobal(cr, "disable_window_blurs", 0) == 1; } catch (Throwable ignored) { }
             boolean enhOk = false;
             if (esSamsung()) {
-                try { Settings.Global.putInt(cr, "sem_enhanced_cpu_responsiveness", 1); enhOk = true; } catch (Throwable ignored) { }
+                try { Settings.Global.putInt(cr, "sem_enhanced_cpu_responsiveness", 1); enhOk = leerIntGlobal(cr, "sem_enhanced_cpu_responsiveness", 0) == 1; } catch (Throwable ignored) { }
             }
             boolean ahorroOk = false;
-            try { Settings.Global.putInt(cr, "low_power", 0); ahorroOk = true; } catch (Throwable ignored) { }
-            boolean wifiOk = asegurarWifiJuego(c);
-            c.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit().putBoolean("gb_activo", true).apply();
+            try { Settings.Global.putInt(cr, "low_power", 0); ahorroOk = leerIntGlobal(cr, "low_power", 1) == 0; } catch (Throwable ignored) { }
+            int wifi = asegurarWifiJuego(c);
+            sp.edit().putBoolean("gb_wifi_ok", wifi != WIFI_NINGUNO).apply();
+            sp.edit().putBoolean("gb_activo", true).apply();
             o.put("aplicado", true);
             o.put("animacionesOk", anim);
             o.put("hzMax", hz);
             o.put("hzForzado", hzOk);
+            o.put("hzSoportado", hzOk);
+            o.put("hzBloqueadoPorAndroid", hzBloqueado);
             o.put("blurOff", blurOk);
             o.put("enhanced", enhOk);
             o.put("ahorroApagado", ahorroOk);
-            o.put("wifiBajaLatencia", wifiOk);
+            o.put("wifiBajaLatencia", wifi == WIFI_BAJA_LATENCIA);
+            o.put("wifiLock", wifi != WIFI_NINGUNO);
+            o.put("wifiModo", wifi == WIFI_BAJA_LATENCIA ? "low_latency" : (wifi == WIFI_ALTO_RENDIMIENTO ? "high_perf" : ""));
         } catch (Throwable t) {
             try { o.put("aplicado", false); o.put("error", String.valueOf(t.getMessage())); } catch (Exception ignored) { }
         }
@@ -381,25 +498,32 @@ public final class BoostUtil {
             if (!boostJuegoActivo(c)) return false;
             if (!puedeEscribirAjustes(c)) return false;
             ContentResolver cr = c.getContentResolver();
+            SharedPreferences sp = c.getSharedPreferences(PREFS, Context.MODE_PRIVATE);
             boolean falta = false;
             for (String k : CLAVES_ANIM) if (leerAnim(cr, k) > 0.01f) { falta = true; break; }
-            float hz = hzMaximos(c);
-            if (hz >= 50f) {
-                float min = leerFloatSistema(cr, "min_refresh_rate", -1f);
-                float peak = leerFloatSistema(cr, "peak_refresh_rate", -1f);
-                if (min + 0.5f < hz || peak + 0.5f < hz) falta = true;
+            // v2.4.4: el refresco solo se revisa si de verdad la app pudo fijarlo (read-back OK).
+            // En Android 17 una app normal no puede escribirlo: no se reintenta cada 8 s.
+            if (sp.getBoolean("gb_hz_soportado", false)) {
+                float hz = hzMaximos(c);
+                if (hz >= 50f) {
+                    float min = leerFloatSistema(cr, "min_refresh_rate", -1f);
+                    float peak = leerFloatSistema(cr, "peak_refresh_rate", -1f);
+                    if (min + 0.5f < hz || peak + 0.5f < hz) falta = true;
+                }
             }
             if (leerIntGlobal(cr, "disable_window_blurs", 0) != 1) falta = true;
             if (esSamsung() && leerIntGlobal(cr, "sem_enhanced_cpu_responsiveness", 0) != 1) falta = true;
             if (leerIntGlobal(cr, "low_power", 0) != 0) falta = true;
-            if (wifiJuego == null || !wifiJuego.isHeld()) falta = true;
+            // Solo cuenta como "falta" el Wi-Fi si antes si se pudo sujetar (si el sistema no lo
+            // concede, no tiene caso reaplicar el boost cada 8 s por su culpa).
+            if (sp.getBoolean("gb_wifi_ok", false) && (wifiJuego == null || !wifiJuego.isHeld())) falta = true;
             if (!falta) return false;
             JSONObject r = aplicarBoostJuego(c);
             return r.optBoolean("aplicado", false);
         } catch (Throwable t) { return false; }
     }
 
-    /** Estado del boost de juego para la UI (activo y qué sigue aplicado). */
+    /** Estado del boost de juego para la UI (activo y qué sigue aplicado de verdad). */
     public static JSONObject estadoBoostJuego(Context c) {
         JSONObject o = new JSONObject();
         try {
@@ -408,28 +532,57 @@ public final class BoostUtil {
             boolean activo = sp.getBoolean("gb_activo", false);
             boolean puede = puedeEscribirAjustes(c);
             float hz = hzMaximos(c);
+            boolean hzFijado = false;
+            if (hz >= 50f) {
+                try {
+                    hzFijado = leerFloatSistema(cr, "min_refresh_rate", -1f) + 0.5f >= hz
+                            && leerFloatSistema(cr, "peak_refresh_rate", -1f) + 0.5f >= hz;
+                } catch (Throwable ignored) { }
+            }
+            boolean wifiSujeto = wifiJuego != null && wifiJuego.isHeld();
             o.put("activo", activo);
             o.put("puede", puede);
             o.put("hzMax", hz);
             o.put("samsung", esSamsung());
             o.put("juego", sp.getString("gb_juego", ""));
             o.put("hzActual", hzActual(c));
+            o.put("hzSoportado", sp.getBoolean("gb_hz_soportado", false));
+            o.put("hzFijado", hzFijado);
+            o.put("hzForzado", activo && hzFijado);
             if (activo && puede) {
                 boolean animOk = true;
                 for (String k : CLAVES_ANIM) if (leerAnim(cr, k) > 0.01f) { animOk = false; break; }
                 o.put("animacionesOk", animOk);
-                o.put("hzForzado", hz >= 50f
-                        && leerFloatSistema(cr, "min_refresh_rate", -1f) + 0.5f >= hz
-                        && leerFloatSistema(cr, "peak_refresh_rate", -1f) + 0.5f >= hz);
                 o.put("blurOff", leerIntGlobal(cr, "disable_window_blurs", 0) == 1);
                 o.put("enhanced", esSamsung() && leerIntGlobal(cr, "sem_enhanced_cpu_responsiveness", 0) == 1);
                 o.put("ahorroApagado", leerIntGlobal(cr, "low_power", 1) == 0);
-                o.put("wifiBajaLatencia", wifiJuego != null && wifiJuego.isHeld());
+                o.put("wifiBajaLatencia", wifiSujeto && wifiModo == WIFI_BAJA_LATENCIA);
+                o.put("wifiLock", wifiSujeto);
+                o.put("wifiModo", wifiSujeto ? (wifiModo == WIFI_BAJA_LATENCIA ? "low_latency" : "high_perf") : "");
             }
         } catch (Throwable e) {
             try { o.put("error", String.valueOf(e.getMessage())); } catch (Exception ignored) { }
         }
         return o;
+    }
+
+    /** Texto corto y verdadero de lo que esta aplicado (para notificacion y toasts). */
+    public static String resumenBoostJuego(Context c) {
+        try {
+            JSONObject e = estadoBoostJuego(c);
+            if (!e.optBoolean("activo", false)) return "Boost de juego apagado";
+            StringBuilder b = new StringBuilder();
+            if (e.optBoolean("enhanced", false)) b.append("procesador al máximo, ");
+            if (e.optBoolean("blurOff", false)) b.append("sin desenfoques, ");
+            if (e.optBoolean("ahorroApagado", false)) b.append("ahorro apagado, ");
+            if (e.optBoolean("animacionesOk", false)) b.append("animaciones en 0, ");
+            if (e.optBoolean("hzForzado", false)) b.append("refresco fijado a ").append(Math.round(e.optDouble("hzMax", 0))).append(" Hz, ");
+            if (e.optBoolean("wifiBajaLatencia", false)) b.append("Wi-Fi baja latencia, ");
+            else if (e.optBoolean("wifiLock", false)) b.append("Wi-Fi alto rendimiento, ");
+            String s = b.toString();
+            if (s.endsWith(", ")) s = s.substring(0, s.length() - 2);
+            return s.isEmpty() ? "activo" : s;
+        } catch (Throwable t) { return "activo"; }
     }
 
     /** Restaura TODO lo que toco el boost de juego (animaciones, Hz, blur, procesador, ahorro, Wi-Fi). */
@@ -450,7 +603,8 @@ public final class BoostUtil {
                 restaurado = true;
             }
             soltarWifiJuego();
-            sp.edit().putBoolean("gb_activo", false).remove("gb_juego").apply();
+            sp.edit().putBoolean("gb_activo", false).remove("gb_juego")
+                    .putBoolean("gb_hz_soportado", false).putBoolean("gb_wifi_ok", false).apply();
             o.put("ok", anim || restaurado);
             o.put("ajustesRestaurados", restaurado);
             o.put("animaciones", Math.round(leerAnim(cr, CLAVES_ANIM[0]) * 100) / 100.0);
@@ -851,10 +1005,12 @@ public final class BoostUtil {
             o.put("juegoOptimizado", juego.optBoolean("aplicado", false));
             o.put("hzMax", juego.optDouble("hzMax", 0));
             o.put("hzForzado", juego.optBoolean("hzForzado", false));
+            o.put("hzSoportado", juego.optBoolean("hzSoportado", false));
             o.put("blurOff", juego.optBoolean("blurOff", false));
             o.put("enhanced", juego.optBoolean("enhanced", false));
             o.put("ahorroApagado", juego.optBoolean("ahorroApagado", false));
             o.put("wifiBajaLatencia", juego.optBoolean("wifiBajaLatencia", false));
+            o.put("wifiLock", juego.optBoolean("wifiLock", false));
             o.put("juegoObjetivo", nomJuego);
             o.put("cacheMb", Math.round(cache / 1048576.0 * 10) / 10.0);
             o.put("escrituraOk", anim || puedeEscribirAjustes(c));
