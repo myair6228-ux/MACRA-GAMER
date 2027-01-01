@@ -45,6 +45,10 @@ CARPETA_ADMIN = Path(os.environ.get("LOCALAPPDATA", str(BASE))) / "MACRA" / "his
 
 import ha_arte as A
 import ha_anim as AN
+try:
+    import ha_comic as HC
+except Exception:
+    HC = None
 
 W, H, FPS = 720, 1280, 30
 BW, BH = A.BW, A.BH  # 900 x 1600 (base de dibujo)
@@ -1373,13 +1377,18 @@ def _tam_caption(limpia):
     return 60
 
 
-def _img_caption(limpia, enf):
-    key = (limpia, bool(enf))
+def _img_caption(limpia, enf, comic=False):
+    key = (limpia, bool(enf), bool(comic))
     im = _CACHE_CAP.get(key)
     if im is None:
         col = (255, 224, 60) if enf else (255, 255, 255)
-        im = A.texto_imagen(limpia, _tam_caption(limpia), color=col, borde=11,
-                            color_borde=(14, 10, 22), tipo="black", sombra=True)
+        if comic and HC is not None:
+            tam = max(34, int(round(_tam_caption(limpia) * 1.06)))
+            im = HC.texto_comic(limpia, tam, color=col, borde=12, color_borde=(26, 20, 38),
+                                tipo="titulo", sombra=True)
+        else:
+            im = A.texto_imagen(limpia, _tam_caption(limpia), color=col, borde=11,
+                                color_borde=(14, 10, 22), tipo="black", sombra=True)
         if len(_CACHE_CAP) > 700:
             _CACHE_CAP.clear()
         _CACHE_CAP[key] = im
@@ -1403,7 +1412,7 @@ def _palabras_visibles(palabras, dur):
     return out
 
 
-def _dibujar_caption(frame, vis, t):
+def _dibujar_caption(frame, vis, t, comic=False):
     activa = None
     for it in vis:
         if it["a"] - 0.02 <= t <= it["b"]:
@@ -1412,7 +1421,7 @@ def _dibujar_caption(frame, vis, t):
             break
     if activa is None:
         return
-    img = _img_caption(activa["w"], activa["enf"])
+    img = _img_caption(activa["w"], activa["enf"], comic=comic)
     age = t - activa["a"]
     if age < 0.10:
         u = max(0.0, age / 0.10)
@@ -1623,6 +1632,8 @@ import ha_personajes as HP
 
 ALTO_ESTILO = {"roblox_pueblo": 500.0, "minecraft_pueblo": 500.0, "freefire_isla": 470.0, "anime": 500.0,
                "roblox_crush": 500.0}
+# En arte comic 2D los personajes se miden distinto (canon 560 = alto completo con accesorio)
+ALTO_ESTILO_COMIC = {"roblox_pueblo": 560.0, "minecraft_pueblo": 560.0, "roblox_crush": 560.0}
 PJ_PIE = PIE + 55.0  # los personajes pisan un poco mas abajo para dejar respirar los subtitulos
 _CAPAS_ESCENARIO = (("cielo", 0.30), ("lejos", 0.76), ("suelo", 1.0))
 _PROF_FRENTE = 1.18
@@ -1752,10 +1763,15 @@ def _dibujar_particulas(frame, partes, t):
             d.ellipse([x - r, y - r, x + r, y + r], fill=col)
 
 
-def _crear_ono(texto, idx, k, t0):
+def _crear_ono(texto, idx, k, t0, comic=False):
     rnd = random.Random(500 + idx * 17 + k * 7)
-    img = A.texto_imagen(str(texto).upper(), 108, color=(255, 224, 60), borde=12,
-                         color_borde=(22, 12, 26), tipo="black")
+    txt = str(texto).upper()
+    if comic and HC is not None:
+        img = HC.texto_comic(txt, 118, color=(255, 224, 60), borde=13, color_borde=(26, 20, 38),
+                             tipo="titulo", sombra=True)
+    else:
+        img = A.texto_imagen(txt, 108, color=(255, 224, 60), borde=12,
+                             color_borde=(22, 12, 26), tipo="black")
     img = img.rotate(rnd.uniform(-10.0, 10.0), resample=Image.Resampling.BICUBIC, expand=True)
     return {"img": img, "x": W * rnd.uniform(0.30, 0.70), "y": H * rnd.uniform(0.25, 0.43), "t0": float(t0)}
 
@@ -1781,12 +1797,13 @@ def _sanear_guion(guion, est, n_max=48):
 
 
 def _construir_estado(historia, estilo, voz="energia", musica=True, con_voz=True, progreso_fn=None,
-                      solo_escenas=None, alto=None):
+                      solo_escenas=None, alto=None, visual="comic"):
     info = ESTILOS_INFO[estilo]
     escenas = list(historia.get("escenas") or [])
     if solo_escenas:
         escenas = escenas[:max(1, int(solo_escenas))]
-    alto_base = float(alto) if alto else float(ALTO_ESTILO.get(estilo, 600.0))
+    es_comic = bool(HC is not None and HC.es_comic(estilo, visual))
+    alto_base = float(alto) if alto else float((ALTO_ESTILO_COMIC if es_comic else ALTO_ESTILO).get(estilo, 600.0))
     perfil = str(voz or info.get("voz") or "energia").strip().lower()
     if perfil not in ("energia", "chafita", "narrador", "mujer"):
         perfil = info.get("voz", "energia")
@@ -1804,7 +1821,7 @@ def _construir_estado(historia, estilo, voz="energia", musica=True, con_voz=True
         except Exception:
             sprites = {}
     claves_pj = tuple(HP.ELENCO.get(estilo) or ("pgam", "macra"))
-    if not sprites:
+    if not sprites and not es_comic:
         for k in claves_pj:
             try:
                 m = HP.obtener_muneco("roblox_pueblo" if estilo == "anime" else estilo, k)
@@ -1815,7 +1832,8 @@ def _construir_estado(historia, estilo, voz="energia", musica=True, con_voz=True
     estado = {"estilo": estilo, "info": info, "historia": historia, "escenas": [], "inicios": [],
               "audios_voz": [], "audios_sfx": [], "musica": None, "alto": alto_base, "perfil": perfil,
               "titulo": str(historia.get("titulo") or ""), "con_voz": bool(con_voz),
-              "fuente": historia.get("fuente", "")}
+              "fuente": historia.get("fuente", ""), "visual": "comic" if es_comic else "clasico",
+              "es_comic": es_comic}
     fondo_cache = {}
     t0 = 0.0
     total_esc = len(escenas)
@@ -1907,7 +1925,8 @@ def _construir_estado(historia, estilo, voz="energia", musica=True, con_voz=True
             palabras.extend(pals_off)
             if q_l:
                 actor_words.setdefault(q_l, []).extend(pals_off)
-            lineas.append({"quien": q_l, "texto": tx_l, "ruta": ruta_l, "dur": float(dur_l)})
+            lineas.append({"quien": q_l, "texto": tx_l, "ruta": ruta_l, "dur": float(dur_l),
+                           "off": float(offset + 0.02), "fin": float(offset + 0.02 + dur_l)})
             offset += float(dur_l) + (0.16 if k_l < len(dlg) - 1 else 0.0)
         dur = max(1.5, float(offset) + 0.26)
         n = max(3, int(round(dur * FPS)))
@@ -1916,7 +1935,10 @@ def _construir_estado(historia, estilo, voz="energia", musica=True, con_voz=True
         kf = (estilo, lugar)
         fondo = fondo_cache.get(kf)
         if fondo is None:
-            fondo = A.crear_fondo(estilo, lugar, semilla=0)
+            if es_comic:
+                fondo = HC.crear_fondo_comic(estilo, lugar, semilla=0)
+            else:
+                fondo = A.crear_fondo(estilo, lugar, semilla=0)
             fondo_cache[kf] = fondo
         tracks = []
         for j, (q, ac) in enumerate(acts):
@@ -1966,7 +1988,7 @@ def _construir_estado(historia, estilo, voz="energia", musica=True, con_voz=True
                     estado["audios_sfx"].append((str(val), t0 + te, 0.50))
                 elif tipo == "ono":
                     txt = str(val)
-                    onos.append(_crear_ono(txt, idx, len(onos), te))
+                    onos.append(_crear_ono(txt, idx, len(onos), te, comic=es_comic))
                     estado["audios_sfx"].append((_sfx_de_ono(txt), t0 + te, 0.40))
                 elif tipo == "destello":
                     try:
@@ -1976,20 +1998,22 @@ def _construir_estado(historia, estilo, voz="energia", musica=True, con_voz=True
         ono_txt = str(ono or "").strip()
         if ono_txt:
             t_ono = min(0.30, dur * 0.20)
-            onos.append(_crear_ono(ono_txt, idx, len(onos) + 3, t_ono))
+            onos.append(_crear_ono(ono_txt, idx, len(onos) + 3, t_ono, comic=es_comic))
             estado["audios_sfx"].append((_sfx_de_ono(ono_txt), t0 + t_ono, 0.50))
         vis_pal = _palabras_visibles(palabras, dur)
         act_est = []
         for tr in tracks:
             q = tr["clave"]
             act_est.append({"clave": q, "accion_pose": "hablar" if tr["hablante"] else tr["accion_n"],
+                            "accion_n": tr["accion_n"],
                             "fase": tr["fase"], "lado": tr["lado"], "x0": tr["x0"],
                             "pista": tr["pista"], "hablante": tr["hablante"],
                             "muneco": munecos.get(q), "sprite": sprites.get(q), "alto": alto_base})
+        lineas_e = [dict(ln, t0=ln["off"]) for ln in lineas]
         E = {"i": idx, "texto": texto, "lugar": lugar, "dur": dur, "n": n, "t0": t0, "fondo": fondo,
              "actores": act_est, "pcam": pcam, "vis_pal": vis_pal, "palabras": palabras, "onos": onos,
              "destellos": destellos, "particulas": _crear_particulas(fondo, idx), "banner": idx <= 1,
-             "lineas": lineas}
+             "lineas": lineas_e}
         estado["escenas"].append(E)
         estado["inicios"].append(t0)
         t0 += dur
@@ -2003,16 +2027,26 @@ def _construir_estado(historia, estilo, voz="energia", musica=True, con_voz=True
             im = im.resize((max(2, int(im.width * k)), max(2, int(im.height * k))), Image.Resampling.LANCZOS)
         return im
     try:
-        estado["img_banner"] = _ajustar_ancho(
-            A.texto_imagen(str(info["banner"]), 68, color=(255, 255, 255), borde=12,
-                           color_borde=(16, 10, 28), tipo="black"), int(W * 0.92))
+        if es_comic and HC is not None:
+            estado["img_banner"] = _ajustar_ancho(
+                HC.texto_comic(str(info["banner"]), 80, color=(255, 255, 255), borde=13,
+                               color_borde=(26, 20, 38), tipo="titulo", sombra=True), int(W * 0.94))
+        else:
+            estado["img_banner"] = _ajustar_ancho(
+                A.texto_imagen(str(info["banner"]), 68, color=(255, 255, 255), borde=12,
+                               color_borde=(16, 10, 28), tipo="black"), int(W * 0.92))
     except Exception:
         estado["img_banner"] = None
     titulo = str(historia.get("titulo") or "").strip()
     try:
-        estado["img_titulo"] = (_ajustar_ancho(
-            A.texto_imagen(titulo, 42, color=(255, 224, 60), borde=9,
-                           color_borde=(16, 10, 28), tipo="black"), int(W * 0.90)) if titulo else None)
+        if es_comic and HC is not None:
+            estado["img_titulo"] = (_ajustar_ancho(
+                HC.texto_comic(titulo, 46, color=(255, 224, 60), borde=10,
+                               color_borde=(26, 20, 38), tipo="titulo", sombra=True), int(W * 0.92)) if titulo else None)
+        else:
+            estado["img_titulo"] = (_ajustar_ancho(
+                A.texto_imagen(titulo, 42, color=(255, 224, 60), borde=9,
+                               color_borde=(16, 10, 28), tipo="black"), int(W * 0.90)) if titulo else None)
     except Exception:
         estado["img_titulo"] = None
     if musica and con_voz and estado["total"] > 0.5:
@@ -2051,6 +2085,9 @@ def _render_frame(estado, t_abs):
     # 2) particulas ambientales
     _dibujar_particulas(frame, E["particulas"], t)
     # 3) sombras + personajes
+    es_comic = bool(estado.get("es_comic") and HC is not None)
+    estilo_e = estado.get("estilo", "roblox_pueblo")
+    pos_actores = []
     for A_ in E["actores"]:
         tr = A_["pista"]
         vis = float(tr["vis"][fi])
@@ -2062,9 +2099,10 @@ def _render_frame(estado, t_abs):
         alto_s = A_["alto"] * sc
         dd = ImageDraw.Draw(frame, "RGBA")
         if vis > 0.25:
-            sw = alto_s * 0.33 / (1.0 + max(0.0, lift) / 60.0)
-            sh = alto_s * 0.070 / (1.0 + max(0.0, lift) / 60.0)
-            dd.ellipse([gx - sw, gy - sh, gx + sw, gy + sh], fill=(12, 8, 22, int(64 * min(1.0, vis))))
+            sw = alto_s * (0.30 if es_comic else 0.33) / (1.0 + max(0.0, lift) / 60.0)
+            sh = alto_s * (0.058 if es_comic else 0.070) / (1.0 + max(0.0, lift) / 60.0)
+            dd.ellipse([gx - sw, gy - sh, gx + sw, gy + sh],
+                       fill=(12, 8, 22, int((58 if es_comic else 64) * min(1.0, vis))))
         px, py, sc = _mundo_a_pantalla(wx, PJ_PIE - lift, cx, cy, z, roll)
         sx_t = float(tr["sx"][fi])
         sy_t = float(tr["sy"][fi])
@@ -2072,7 +2110,15 @@ def _render_frame(estado, t_abs):
         hab = min(1.2, float(tr["habla"][fi]) / 9.0) if A_["hablante"] else 0.0
         pose = HP.pose_personaje(A_["accion_pose"], t, E["dur"], fase=A_["fase"], lado=A_["lado"],
                                  habla=hab, en_aire=(lift > 6.0))
-        if A_["muneco"] is not None:
+        if es_comic:
+            acc_n = str(A_.get("accion_n") or A_["accion_pose"] or "idle")
+            expr = HC.expresion_de(acc_n, hab, A_["hablante"])
+            HC.dibujar_personaje_comic(frame, estilo_e, A_["clave"], pose, px, py, alto_s,
+                                       sx=sx_t, sy=sy_t, rot_cw=rot_t, alpha=vis, habla=hab,
+                                       expr=expr, t=t, idx=i, lado=float(A_.get("lado") or -1.0))
+            pos_actores.append({"clave": A_["clave"], "x": px, "y_top": py - alto_s * 1.04,
+                                "alto": alto_s, "accion": acc_n})
+        elif A_["muneco"] is not None:
             HP.dibujar_personaje(frame, A_["muneco"], pose, px, py, alto_s, sx=sx_t, sy=sy_t,
                                  rot_cw=rot_t, alpha=vis)
         elif A_["sprite"] is not None:
@@ -2088,9 +2134,9 @@ def _render_frame(estado, t_abs):
                 rr = (9.0 + (k % 3) * 4.5) * min(1.4, pv)
                 dd.ellipse([gx + ox - rr, gy + oy - rr, gx + ox + rr, gy + oy + rr],
                            fill=(240, 233, 218, int(105 * min(1.0, pv))))
-        # lineas de velocidad (correr / huir)
+        # lineas de velocidad (correr / huir) - en comic las dibuja el overlay
         lv = float(tr["lineas"][fi])
-        if lv > 0.03:
+        if lv > 0.03 and not es_comic:
             rngl = random.Random(1000 + i * 53 + int(fi // 2))
             dd = ImageDraw.Draw(frame, "RGBA")
             for k in range(5):
@@ -2101,6 +2147,9 @@ def _render_frame(estado, t_abs):
     # 4) capa frontal con paralaje extra
     fr = _cam_capa(fondo["frente"], cx, cy, z, roll, _PROF_FRENTE)
     frame.paste(fr, (0, 0), fr)
+    # 4.5) overlay comic 2D: trama, marcas de emocion, lineas de velocidad, globos y estallidos
+    if es_comic:
+        HC.dibujar_overlay_comic(frame, estado, E, t, i, pos_actores)
     # 5) destellos
     for (te, val) in E["destellos"]:
         age = t - te
@@ -2127,7 +2176,7 @@ def _render_frame(estado, t_abs):
                     img2 = img
                 frame.paste(img2, (int(o["x"] - img2.width / 2), int(o["y"] - img2.height / 2)), img2)
     # 7) subtitulos: una palabra a la vez
-    _dibujar_caption(frame, E["vis_pal"], t)
+    _dibujar_caption(frame, E["vis_pal"], t, comic=es_comic)
     # 8) banner del estilo (2 primeras escenas) + titulo (escena 1)
     if i <= 1:
         imgb = estado.get("img_banner")
@@ -2145,9 +2194,10 @@ def _render_frame(estado, t_abs):
             it = estado["img_titulo"]
             ty = int(H * 0.148)
             frame.paste(it, (int(W / 2 - it.width / 2), int(ty - it.height / 2)), it)
-    # 9) viñeta
-    vig = _vineta()
-    frame.paste(vig, (0, 0), vig)
+    # 9) viñeta (en comic 2D el fondo es claro y plano: sin viñeta oscura)
+    if not es_comic:
+        vig = _vineta()
+        frame.paste(vig, (0, 0), vig)
     return frame.convert("RGB")
 
 
@@ -2157,10 +2207,12 @@ def _render_frame(estado, t_abs):
 
 def generar_historia_animada(estilo="roblox_pueblo", tema=None, duracion=45, voz=None, musica=True,
                              usar_ia=True, config_ia=None, guion=None, progreso_fn=None, log_fn=None,
-                             detener_event=None, preview=False, alto=None):
+                             detener_event=None, preview=False, alto=None, visual="comic"):
     """Genera un video vertical 720x1280 (MP4) con historia animada estilo Roblox / Minecraft / Anime / Isla.
 
-    - estilo: roblox_pueblo | minecraft_pueblo | anime | freefire_isla (acepta alias: roblox, minecraft, isla...)
+    - estilo: roblox_pueblo | minecraft_pueblo | roblox_crush | anime | freefire_isla (acepta alias)
+    - visual: "comic" (por defecto: arte comic 2D propio tipo storytime animado en Roblox pueblo,
+      Roblox crush y Minecraft) o "clasico" (motor 2.5D anterior). Anime e isla siempre van clasico.
     - tema: idea del usuario (o None para que la IA invente / biblioteca propia)
     - duracion: segundos aproximados (15 a 120; se ajusta a la duracion real de la voz)
     - voz: energia | narrador | chafita | mujer (o None = la del estilo). Es la voz del NARRADOR;
@@ -2199,7 +2251,7 @@ def generar_historia_animada(estilo="roblox_pueblo", tema=None, duracion=45, voz
     if preview:
         k = int(preview) if isinstance(preview, int) and not isinstance(preview, bool) else 6
         estado = _construir_estado(historia, est, voz=voz or info.get("voz"), musica=False, con_voz=False,
-                                   progreso_fn=None, solo_escenas=k, alto=alto)
+                                   progreso_fn=None, solo_escenas=k, alto=alto, visual=visual)
         dir_p = CARPETA_ADMIN / "previews"
         dir_p.mkdir(parents=True, exist_ok=True)
         rutas = []
@@ -2214,7 +2266,7 @@ def generar_historia_animada(estilo="roblox_pueblo", tema=None, duracion=45, voz
         return rutas
     # 3) ESTADO COMPLETO (voz + pistas + fondos + camaras)
     estado = _construir_estado(historia, est, voz=voz or info.get("voz"), musica=bool(musica), con_voz=True,
-                               progreso_fn=progreso_fn, alto=alto)
+                               progreso_fn=progreso_fn, alto=alto, visual=visual)
     if not estado["escenas"]:
         _avisar(progreso_fn, "❌ No hay escenas para renderizar.")
         return None

@@ -828,13 +828,25 @@ class MacraHUD:
             return
         sel_e = simpledialog.askstring(
             "Historia Animada",
-            "Elige estilo:\n1 = Roblox (EN ESTE PUEBLO)\n2 = Minecraft (EN ESTE PUEBLO)\n3 = Anime (EN ESTA ESCUELA)\n4 = Isla tipo battle royale (EN ESTA ISLA)\n5 = Roblox de tu CRUSH (MI CRUSH, estilo storytime)",
+            "Elige estilo (Roblox pueblo, Minecraft y Crush ahora en CÓMIC 2D dibujado tipo storytime):\n"
+            "1 = Roblox (EN ESTE PUEBLO)\n2 = Minecraft (EN ESTE PUEBLO)\n3 = Anime (EN ESTA ESCUELA)\n"
+            "4 = Isla tipo battle royale (EN ESTA ISLA)\n5 = Roblox de tu CRUSH (MI CRUSH, estilo storytime)",
             parent=self.root
         )
         estilo = {"1": "roblox_pueblo", "2": "minecraft_pueblo", "3": "anime", "4": "freefire_isla",
                   "5": "roblox_crush"}.get((sel_e or "").strip())
         if not estilo:
             return
+        visual = "comic"
+        if estilo in ("roblox_pueblo", "minecraft_pueblo", "roblox_crush"):
+            sel_vis = simpledialog.askstring(
+                "Estilo visual",
+                "¿Cómo quieres que se vean los personajes y el fondo?\n"
+                "1 = Cómic 2D dibujado a mano, con globos de diálogo (recomendado, tipo 'En este pueblo')\n"
+                "2 = Bloques 2.5D clásico (el motor de antes)",
+                initialvalue="1", parent=self.root
+            )
+            visual = "clasico" if str(sel_vis or "1").strip() == "2" else "comic"
         suger = {
             "roblox_pueblo": "en este pueblo si contestas un mensaje de noche desapareces",
             "minecraft_pueblo": "en este pueblo si tocan tres veces tu puerta no abras",
@@ -886,7 +898,7 @@ class MacraHUD:
             salida = historias_animadas.generar_historia_animada(
                 estilo=estilo, tema=tema, duracion=duracion, voz=voz, musica=musica,
                 usar_ia=usar_ia, config_ia=CONFIG, progreso_fn=self.escribir_pantalla,
-                log_fn=registrar_log, detener_event=DETENER_EVENT
+                log_fn=registrar_log, detener_event=DETENER_EVENT, visual=visual
             )
             if salida and self.pedir_confirmacion_ui("Historia Animada lista", f"Guardado en:\n{salida}\n\n¿Quieres subirlo ahorita por tu navegador?"):
                 plat = self.pedir_texto_ui("¿A qué canal?", "Escribe: tiktok, youtube o instagram")
@@ -902,8 +914,10 @@ class MacraHUD:
         low = str(low or "").lower()
         if any(k in low for k in ("crush", "mi amor", "romance", "enamorad", "mi novia", "mi novio", "luna")):
             return "roblox_crush"
-        if "minecraft" in low or "en este pueblo" in low or "aldea" in low or "aldeano" in low:
+        if "minecraft" in low:
             return "minecraft_pueblo"
+        if any(k in low for k in ("en este pueblo", "roblox", "aldea", "aldeano", "pueblo")):
+            return "roblox_pueblo"
         if "anime" in low or "escuela" in low or "sakura" in low:
             return "anime"
         if "isla" in low or "free fire" in low or "freefire" in low or "battle" in low:
